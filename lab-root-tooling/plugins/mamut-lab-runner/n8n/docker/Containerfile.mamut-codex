@@ -1,0 +1,18 @@
+FROM n8nio/n8n:local
+
+USER root
+
+ARG CODEX_VERSION=0.125.0
+ARG GEMINI_CLI_VERSION=0.42.0
+
+RUN npm install -g "@openai/codex@${CODEX_VERSION}" "@google/gemini-cli@${GEMINI_CLI_VERSION}" \
+	&& ln -sf /opt/nodejs/node-v24.14.1/bin/codex /usr/local/bin/codex \
+	&& ln -sf /opt/nodejs/node-v24.14.1/bin/gemini /usr/local/bin/gemini \
+	&& npm cache clean --force
+
+COPY plugins/mamut-lab-runner/bin/mamut-codex-phase /usr/local/bin/mamut-codex-phase
+RUN chmod 0755 /usr/local/bin/mamut-codex-phase \
+	&& mkdir -p /mamut-lab/runs/mamut-lab-n8n \
+	&& chown -R node:node /mamut-lab
+
+USER node

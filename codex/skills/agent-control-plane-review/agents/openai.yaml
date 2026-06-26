@@ -1,0 +1,4 @@
+interface:
+  display_name: "Agent Control Plane Review"
+  short_description: "Review orchestration, MCP, and operator safety surfaces"
+  default_prompt: "Review this agent control plane for safety, persistence, and visibility."

@@ -1,0 +1,10 @@
+{
+  "name": "modern-c-library",
+  "version": "0.1.1",
+  "description": "Local Modern C reference plugin — full Markdown extraction with chapter and theme skills.",
+  "license": "CC-BY-NC-ND-4.0",
+  "capabilities": {
+    "skills": true
+  },
+  "keywords": ["c", "modern-c", "reference", "book"]
+}

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Linux Audio Platform Planning"
+  short_description: "ADR-first planning for the Linux audio platform line"
+  default_prompt: "Plan this Linux audio platform change with ADR and boundary discipline."

@@ -1,0 +1,29 @@
+version: 1
+id: opentelemetry-dotnet
+upstream_repo: open-telemetry/opentelemetry-dotnet
+fork_repo: orange-dot/opentelemetry-dotnet
+fork_remote: origin
+default_target: workspace/platform/opentelemetry-dotnet
+default_base: main
+branch_prefix: issue-
+draft_pr_required: true
+pr_comments_allowed: true
+issue_comments_allowed: false
+max_files_changed: 10
+allowed_targets:
+  - workspace/platform/opentelemetry-dotnet
+allowed_write_phases:
+  - branch_prepare
+  - implement
+  - push_branch
+  - create_draft_pr
+  - post_comment
+  - rerun_ci
+  - nudge_followup
+validation_commands:
+  - git diff --check
+  - dotnet build OpenTelemetry.slnx --configuration Release
+  - python3 ./build/scripts/sanitycheck.py
+search_queries:
+  - repo:open-telemetry/opentelemetry-dotnet is:issue is:open no:assignee
+  - repo:open-telemetry/opentelemetry-dotnet is:issue is:open label:"help wanted"

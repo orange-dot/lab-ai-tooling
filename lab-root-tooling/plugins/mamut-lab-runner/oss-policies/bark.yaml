@@ -1,0 +1,28 @@
+version: 1
+id: bark
+upstream_repo: suno-ai/bark
+fork_repo: orange-dot/bark
+fork_remote: origin
+default_target: workspace/systems/bark
+default_base: main
+branch_prefix: fix/
+draft_pr_required: true
+pr_comments_allowed: true
+issue_comments_allowed: false
+max_files_changed: 8
+allowed_targets:
+  - workspace/systems/bark
+allowed_write_phases:
+  - branch_prepare
+  - implement
+  - push_branch
+  - create_draft_pr
+  - post_comment
+  - rerun_ci
+  - nudge_followup
+validation_commands:
+  - git diff --check
+  - python3 -m compileall -q bark
+search_queries:
+  - repo:suno-ai/bark is:issue is:open no:assignee
+  - repo:suno-ai/bark is:issue is:open label:"good first issue"

@@ -1,0 +1,190 @@
+{
+  "id": "mamutCodexPipeline01",
+  "name": "Mamut Codex Pipeline",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "manual-trigger",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const rawInput = $input.first().json;\nconst input = rawInput.body && typeof rawInput.body === 'object' ? rawInput.body : rawInput;\nconst text = (value, fallback) => String(value ?? fallback ?? '').trim();\nconst bool = (value, fallback) => {\n  if (value === undefined || value === null || value === '') return fallback;\n  if (typeof value === 'boolean') return value;\n  return ['true', '1', 'yes', 'on'].includes(String(value).trim().toLowerCase());\n};\nreturn [{\n  json: {\n    runnerUrl: text(input.runnerUrl ?? input.runner_url, 'http://127.0.0.1:8765').replace(/\\/$/, ''),\n    target: text(input.target, 'workspace/product/n8n'),\n    idea: text(input.idea, 'Describe the Mamut Lab Codex task here.'),\n    preset: text(input.preset, 'custom'),\n    dryRun: bool(input.dryRun ?? input.dry_run, true),\n    approvalMode: text(input.approvalMode, 'checkpointed'),\n    submittedBy: text(input.submittedBy, ''),\n    submittedAt: text(input.submittedAt, '')\n  }\n}];"
+      },
+      "id": "edit-fields",
+      "name": "Edit Pipeline Inputs",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{$json.runnerUrl}}/jobs",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{$env.MAMUT_LAB_RUNNER_TOKEN}}"
+            },
+            {
+              "name": "Idempotency-Key",
+              "value": "={{$execution.id}}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { operation: 'mamut.codex_pipeline', sandbox: 'read-only', inputs: { target: $json.target, idea: $json.idea, preset: $json.preset, dry_run: $json.dryRun, review: { max_cycles: 3 } } } }}"
+      },
+      "id": "start-job",
+      "name": "Start Pipeline",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        500,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "url": "={{$('Edit Pipeline Inputs').item.json.runnerUrl}}/jobs/{{$json.run_id}}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{$env.MAMUT_LAB_RUNNER_TOKEN}}"
+            }
+          ]
+        }
+      },
+      "id": "get-status",
+      "name": "Get Pipeline Status",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        760,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{$('Edit Pipeline Inputs').item.json.runnerUrl}}/jobs/{{$json.run_id}}/approve",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{$env.MAMUT_LAB_RUNNER_TOKEN}}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { decision: 'approve', approver_label: 'n8n', note: 'Approved from n8n workflow' } }}"
+      },
+      "id": "approve-current",
+      "name": "Approve Current Checkpoint",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1020,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "mamut-codex-pipeline-api",
+        "responseMode": "onReceived",
+        "options": {
+          "responseData": "Mamut Codex pipeline run accepted"
+        }
+      },
+      "id": "control-plane-webhook",
+      "name": "Start Mamut Codex Pipeline API",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        -120
+      ],
+      "webhookId": "mamut-codex-pipeline-api"
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "Edit Pipeline Inputs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Pipeline Inputs": {
+      "main": [
+        [
+          {
+            "node": "Start Pipeline",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Start Pipeline": {
+      "main": [
+        [
+          {
+            "node": "Get Pipeline Status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Pipeline Status": {
+      "main": [
+        [
+          {
+            "node": "Approve Current Checkpoint",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Start Mamut Codex Pipeline API": {
+      "main": [
+        [
+          {
+            "node": "Edit Pipeline Inputs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "staticData": null,
+  "tags": []
+}

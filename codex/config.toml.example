@@ -1,0 +1,75 @@
+# Codex CLI config — sanitized example.
+# Copy to ~/.codex/config.toml and adjust paths/projects to your machine.
+# Secrets (auth.json), session state, and the full per-project trust list
+# from the original machine have been removed.
+
+model = "gpt-5.5"
+model_reasoning_effort = "xhigh"
+personality = "friendly"
+plan_mode_reasoning_effort = "xhigh"
+
+# --- Per-project trust. Add one block per local repo you trust. ---
+# [projects."/path/to/your/repo"]
+# trust_level = "trusted"
+
+[projects."/path/to/your/lab"]
+trust_level = "trusted"
+
+# --- MCP servers ---
+[mcp_servers.playwright]
+command = "npx"
+args = ["@playwright/mcp@latest"]
+
+[features]
+apps = true
+terminal_resize_reflow = true
+memories = true
+prevent_idle_sleep = true
+
+[notice]
+hide_rate_limit_model_nudge = true
+
+# --- Local lab plugin marketplace (points at this repo's lab-root-tooling). ---
+# Set `source` to wherever you place the lab-root-tooling/ tree.
+[marketplaces.mamut-lab-local]
+source_type = "local"
+source = "${LAB_ROOT}/lab-root-tooling"
+
+[plugins."lab-index@mamut-lab-local"]
+enabled = true
+
+[plugins."lab-smoke-orchestrator@mamut-lab-local"]
+enabled = true
+
+[plugins."snapshot-diff@mamut-lab-local"]
+enabled = true
+
+[plugins."contract-drift-auditor@mamut-lab-local"]
+enabled = true
+
+[plugins."evidence-pack@mamut-lab-local"]
+enabled = true
+
+[plugins."public-sanitizer@mamut-lab-local"]
+enabled = true
+
+[plugins."audio-fixture-catalog@mamut-lab-local"]
+enabled = true
+
+[plugins."modern-c-library@mamut-lab-local"]
+enabled = true
+
+[plugins."cpp-core-guidelines@mamut-lab-local"]
+enabled = true
+
+[plugins."sel4-systems-review@mamut-lab-local"]
+enabled = true
+
+[plugins."rust-language-library@mamut-lab-local"]
+enabled = true
+
+[plugins."cross-stack-trace-visualizer@mamut-lab-local"]
+enabled = true
+
+[plugins."compiler-design-in-c@mamut-lab-local"]
+enabled = true

@@ -1,0 +1,32 @@
+{
+  "name": "cross-stack-trace-visualizer",
+  "version": "1.0.0",
+  "description": "Tails multiple local service logs and prints them with service-specific prefixes for cross-stack debugging.",
+  "author": {
+    "name": "Mamut Lab"
+  },
+  "license": "ISC",
+  "keywords": [
+    "logs",
+    "trace",
+    "debugging",
+    "codex"
+  ],
+  "interface": {
+    "displayName": "Cross-Stack Trace Visualizer",
+    "shortDescription": "Tail multiple service logs with prefixes.",
+    "longDescription": "Provides local TypeScript tooling for watching multiple stack logs and rendering service-prefixed output during lab debugging sessions.",
+    "developerName": "Mamut Lab",
+    "category": "Developer Tools",
+    "capabilities": [
+      "Read",
+      "Trace"
+    ],
+    "defaultPrompt": [
+      "Trace these service logs together.",
+      "Set up cross-stack log monitoring.",
+      "Inspect related runtime logs."
+    ],
+    "brandColor": "#0F766E"
+  }
+}

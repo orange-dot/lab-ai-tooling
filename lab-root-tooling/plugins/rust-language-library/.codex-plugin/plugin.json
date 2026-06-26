@@ -1,0 +1,35 @@
+{
+  "name": "rust-language-library",
+  "version": "0.1.0",
+  "description": "Local Rust reference plugin for Rust Book and Rustonomicon navigation.",
+  "author": {
+    "name": "Mamut Lab"
+  },
+  "license": "UNLICENSED",
+  "keywords": [
+    "rust",
+    "rust-book",
+    "rustonomicon",
+    "reference",
+    "skills"
+  ],
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "Rust Language Library",
+    "shortDescription": "Route Rust questions to Rust Book and Rustonomicon references.",
+    "longDescription": "Thin Codex plugin container for Rust Book and Rustonomicon navigation, with Rust 1.95 local rustup doc paths, Rust 2024 edition routing, and Nomicon issue-watch discipline for under-the-hood claims.",
+    "developerName": "Mamut Lab",
+    "category": "Developer Tools",
+    "capabilities": [
+      "Read",
+      "Reference",
+      "Index"
+    ],
+    "defaultPrompt": [
+      "Route this Rust question to Rust Book or Rustonomicon.",
+      "Explain this Rust ownership or lifetime issue using the Rust Book first.",
+      "Check the Nomicon issue-watch before making an under-the-hood Rust claim."
+    ],
+    "brandColor": "#DEA584"
+  }
+}

@@ -1,0 +1,59 @@
+# LAB Layout (template)
+
+This is a sanitized template of the lab inventory the tooling expects. The real
+file lists every child project on disk; here the project names are placeholders.
+Regenerate it for your own lab with `/lab-inventory`.
+
+Last inventory refresh: YYYY-MM-DD.
+
+## Root
+
+- `archives/`: original ZIP and tar bundles preserved as source material
+- `workspace/`: active child repos grouped by theme
+- `plugins/`: repo-local plugin implementations
+- `lab_tools/`: shared Python modules behind the local plugins
+- `tests/`: root-level tooling tests
+- `LAB_TOOLING_IMPLEMENTATION.md`: command index for the plugin and skill layer
+
+Active work happens under `workspace/<theme>/<project>`.
+
+## Repo-local Plugins
+
+- `plugins/audio-fixture-catalog`
+- `plugins/contract-drift-auditor`
+- `plugins/compiler-design-in-c`
+- `plugins/cpp-core-guidelines`
+- `plugins/cross-stack-trace-visualizer`
+- `plugins/evidence-pack`
+- `plugins/gemini-obsidian-bridge`
+- `plugins/go-library`
+- `plugins/lab-index`
+- `plugins/lab-smoke-orchestrator`
+- `plugins/mamut-lab-runner`
+- `plugins/modern-c-library`
+- `plugins/obsidian-lab-bridge`
+- `plugins/public-sanitizer`
+- `plugins/rust-language-library`
+- `plugins/sel4-systems-review`
+- `plugins/snapshot-diff`
+
+## Grouping Rule
+
+- Primary grouping is by theme, not by language.
+- Example themes: `systems`, `platform`, `obsidian`, `research`, `product`.
+- Languages stay inside the projects; they do not define the top-level layout.
+
+## Themes (example)
+
+### systems/
+- `workspace/systems/example-project-a`
+- `workspace/systems/example-project-b`
+
+### platform/
+- `workspace/platform/example-project-c`
+
+### research/
+- `workspace/research/example-project-d`
+
+### product/
+- `workspace/product/example-project-e`

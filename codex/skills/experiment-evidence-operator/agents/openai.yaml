@@ -1,0 +1,4 @@
+interface:
+  display_name: "Experiment Evidence Operator"
+  short_description: "Run experiments with artifacts, baselines, and evidence"
+  default_prompt: "Plan or review this experiment with artifact and evidence discipline."

@@ -1,0 +1,27 @@
+version: 1
+id: temporal
+upstream_repo: temporalio/temporal
+fork_repo: orange-dot/temporal
+fork_remote: fork
+default_target: workspace/platform/temporal
+default_base: main
+branch_prefix: issue-
+draft_pr_required: true
+pr_comments_allowed: true
+issue_comments_allowed: false
+max_files_changed: 10
+allowed_targets:
+  - workspace/platform/temporal
+allowed_write_phases:
+  - branch_prepare
+  - implement
+  - push_branch
+  - create_draft_pr
+  - post_comment
+  - rerun_ci
+  - nudge_followup
+validation_commands:
+  - git diff --check
+  - go test ./...
+search_queries:
+  - repo:temporalio/temporal is:issue is:open no:assignee

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Linkus Rust Audio Optimizer"
+  short_description: "Tune Rust audio paths for Linkus"
+  default_prompt: "Use $optimize-linkus-rust-audio to profile and optimize this Rust audio path in Linkus."

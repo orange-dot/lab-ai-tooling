@@ -1,0 +1,4 @@
+interface:
+  display_name: "Idiomatic Go Writer"
+  short_description: "Write strict, idiomatic Go"
+  default_prompt: "Use $idiomatic-go-writer to write or review this Go code in a small, strict, standard-library-first idiomatic Go style."

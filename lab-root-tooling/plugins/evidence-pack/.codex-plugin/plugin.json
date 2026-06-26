@@ -1,0 +1,32 @@
+{
+  "name": "evidence-pack",
+  "version": "0.1.0",
+  "description": "Collects docs, fixtures, proof artifacts, generated reports, and output files into a normalized evidence bundle.",
+  "author": {
+    "name": "Mamut Lab"
+  },
+  "license": "MIT",
+  "keywords": [
+    "evidence",
+    "artifacts",
+    "proof",
+    "bundle"
+  ],
+  "interface": {
+    "displayName": "Evidence Pack",
+    "shortDescription": "Collect evidence sources and outputs for a repo.",
+    "longDescription": "Builds a structured evidence bundle from docs, fixtures, generated reports, and output artifacts so review and research work can reference one normalized record.",
+    "developerName": "Mamut Lab",
+    "category": "Developer Tools",
+    "capabilities": [
+      "Read",
+      "Summarize"
+    ],
+    "defaultPrompt": [
+      "Build an evidence pack for this repo.",
+      "Summarize the proof and output artifacts.",
+      "List source and output evidence for this run."
+    ],
+    "brandColor": "#DC2626"
+  }
+}

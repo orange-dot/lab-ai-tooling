@@ -1,0 +1,582 @@
+{
+  "id": "mamutCooperations01",
+  "name": "Mamut Cooperations Runtime Flow",
+  "nodes": [
+    {
+      "parameters": {
+        "authentication": "none",
+        "path": "mamut-cooperations",
+        "formTitle": "Mamut Cooperations Run",
+        "formDescription": "Start a Mamut Lab Cooperations runtime workflow.",
+        "formFields": {
+          "values": [
+            {
+              "fieldName": "idea",
+              "fieldLabel": "Idea",
+              "fieldType": "textarea",
+              "requiredField": true,
+              "placeholder": "Describe the Mamut Lab task for Cooperations."
+            },
+            {
+              "fieldName": "target",
+              "fieldLabel": "Target",
+              "fieldType": "text",
+              "defaultValue": "workspace/product/n8n",
+              "requiredField": true
+            },
+            {
+              "fieldName": "sandbox",
+              "fieldLabel": "Sandbox",
+              "fieldType": "dropdown",
+              "defaultValue": "read-only",
+              "requiredField": true,
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "read-only"
+                  },
+                  {
+                    "option": "workspace-write"
+                  }
+                ]
+              }
+            },
+            {
+              "fieldName": "capabilityPreset",
+              "fieldLabel": "Capability preset",
+              "fieldType": "dropdown",
+              "defaultValue": "modern-c-plus-cpp-safety",
+              "requiredField": true,
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "modern-c-plus-cpp-safety"
+                  },
+                  {
+                    "option": "modern-c-only"
+                  },
+                  {
+                    "option": "cpp-safety-only"
+                  }
+                ]
+              }
+            },
+            {
+              "fieldName": "requireCheckpoints",
+              "fieldLabel": "Require checkpoints",
+              "fieldType": "dropdown",
+              "defaultValue": "true",
+              "requiredField": true,
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "true"
+                  },
+                  {
+                    "option": "false"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "responseMode": "onReceived",
+        "options": {
+          "buttonLabel": "Start run",
+          "appendAttribution": false,
+          "respondWithOptions": {
+            "values": {
+              "respondWith": "text",
+              "formSubmittedText": "Mamut Cooperations run started. Track progress in n8n executions."
+            }
+          }
+        }
+      },
+      "id": "form-trigger",
+      "name": "Start Mamut Cooperations Run",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.5,
+      "position": [
+        0,
+        -120
+      ],
+      "webhookId": "mamut-cooperations"
+    },
+    {
+      "parameters": {},
+      "id": "manual-smoke-trigger",
+      "name": "Manual Smoke Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        180
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const rawInput = $input.first().json;\nconst input = rawInput.body && typeof rawInput.body === 'object' ? rawInput.body : rawInput;\nconst isManualSmoke = Object.keys(input).length === 0;\nconst pad = (value) => String(value).padStart(2, '0');\nconst now = new Date();\nconst timestamp = String(now.getUTCFullYear()) + pad(now.getUTCMonth() + 1) + pad(now.getUTCDate()) + pad(now.getUTCHours()) + pad(now.getUTCMinutes()) + pad(now.getUTCSeconds());\nlet executionId = String(Date.now()).slice(-8);\ntry {\n  executionId = String($execution.id ?? executionId);\n} catch (error) {}\nconst runId = `${timestamp}-${executionId}`;\nconst labRoot = '${LAB_ROOT}';\nconst runsRoot = `${labRoot}/runs/mamut-lab-n8n`;\nconst inputFile = `${runsRoot}/${runId}/state/operator-input.json`;\nconst text = (value, fallback) => String(value ?? fallback ?? '').trim();\nconst bool = (value, fallback) => {\n  if (value === undefined || value === null || value === '') return fallback;\n  if (typeof value === 'boolean') return value;\n  return ['true', '1', 'yes', 'on'].includes(String(value).trim().toLowerCase());\n};\nconst capabilitiesByPreset = {\n  'modern-c-plus-cpp-safety': ['plugin:modern-c-library', 'plugin_skill:cpp-core-guidelines:theme-safety-reviewer'],\n  'modern-c-only': ['plugin:modern-c-library'],\n  'cpp-safety-only': ['plugin:cpp-core-guidelines', 'plugin_skill:cpp-core-guidelines:theme-safety-reviewer']\n};\nconst sandbox = text(input.sandbox, 'read-only');\nif (!['read-only', 'workspace-write'].includes(sandbox)) {\n  throw new Error(`Unsupported sandbox: ${sandbox}`);\n}\nif (!bool(input.requireCheckpoints, true)) {\n  throw new Error('Cooperations runtime v1 requires approval checkpoints.');\n}\nconst capabilityPreset = text(input.capabilityPreset, 'modern-c-plus-cpp-safety');\nconst capabilities = capabilitiesByPreset[capabilityPreset];\nif (!capabilities) {\n  throw new Error(`Unsupported capabilityPreset: ${capabilityPreset}`);\n}\nconst idea = text(input.idea, isManualSmoke ? 'Manual smoke run for Mamut Cooperations n8n workflow.' : 'Describe the Mamut Cooperations task here.');\nconst target = text(input.target, 'workspace/product/n8n');\nreturn [{\n  json: {\n    runId,\n    labRoot,\n    runsRoot,\n    inputFile,\n    target,\n    sandbox,\n    flow: `${labRoot}/plugins/mamut-lab-runner/flows/mamut_codex_pipeline.yaml`,\n    profile: `${labRoot}/plugins/mamut-lab-runner/profiles/mamut_codex.yaml`,\n    policy: `${labRoot}/plugins/mamut-lab-runner/project-policies/mamut_codex.yaml`,\n    capabilityPreset,\n    capabilities,\n    idea,\n    requireCheckpoints: true\n  }\n}];"
+      },
+      "id": "edit-fields",
+      "name": "Edit Coop Inputs",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        280,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "command": "=mamut-coop-step --action init --run-id {{$('Edit Coop Inputs').item.json.runId}} --input-file {{$('Edit Coop Inputs').item.json.inputFile}} --lab-root {{$('Edit Coop Inputs').item.json.labRoot}} --runs-root {{$('Edit Coop Inputs').item.json.runsRoot}}"
+      },
+      "id": "init-coop-run",
+      "name": "Init Coop Run Directory",
+      "type": "n8n-nodes-base.executeCommand",
+      "typeVersion": 1,
+      "position": [
+        520,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "toJson",
+        "mode": "each",
+        "binaryPropertyName": "data",
+        "options": {
+          "format": true,
+          "fileName": "operator-input.json"
+        }
+      },
+      "id": "convert-input",
+      "name": "Convert Coop Input to JSON File",
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.1,
+      "position": [
+        780,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "write",
+        "fileName": "={{$('Edit Coop Inputs').item.json.inputFile}}",
+        "dataPropertyName": "data",
+        "options": {}
+      },
+      "id": "write-input",
+      "name": "Write Coop Input",
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1.1,
+      "position": [
+        1040,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "command": "=mamut-coop-step --action start --run-id {{$('Edit Coop Inputs').item.json.runId}} --input-file {{$('Edit Coop Inputs').item.json.inputFile}} --lab-root {{$('Edit Coop Inputs').item.json.labRoot}} --runs-root {{$('Edit Coop Inputs').item.json.runsRoot}}"
+      },
+      "id": "start-coop-step",
+      "name": "Start Coop Step",
+      "type": "n8n-nodes-base.executeCommand",
+      "typeVersion": 1,
+      "position": [
+        1300,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const base = $('Edit Coop Inputs').item.json;\nconst item = $input.first().json;\nconst stdout = String(item.stdout ?? '');\nlet parsed;\ntry {\n  parsed = JSON.parse(stdout);\n} catch (error) {\n  throw new Error('Coop step did not return JSON: ' + error.message + '\\n' + stdout);\n}\nif (parsed.schema_version !== 1) {\n  throw new Error('Unexpected coop schema_version: ' + parsed.schema_version);\n}\nif (parsed.ok !== true) {\n  throw new Error('Coop step failed: ' + JSON.stringify(parsed.error));\n}\nconst taskId = parsed.cooperations?.task?.id ?? '';\nreturn [{\n  json: {\n    ...base,\n    coop_result: parsed,\n    run_id: parsed.run_id,\n    task_id: taskId,\n    step_kind: parsed.step_kind,\n    approval_request: parsed.approval_request ?? null,\n    artifact_path: parsed.artifact?.path ?? null,\n    log_path: parsed.log?.path ?? null,\n    state_fragment_path: parsed.state_fragment?.path ?? null,\n    next_phase_hint: parsed.next_phase_hint ?? null,\n    needs_approval: parsed.step_kind === 'waiting_approval'\n  }\n}];"
+      },
+      "id": "parse-start",
+      "name": "Parse Coop Output",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1560,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "needs-coop-approval",
+              "leftValue": "={{$json.needs_approval}}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "if-needs-approval",
+      "name": "Needs Coop Approval?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1820,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "resume": "form",
+        "incomingAuthentication": "none",
+        "formTitle": "Approve Cooperations Step",
+        "formFields": {
+          "values": [
+            {
+              "fieldName": "decision",
+              "fieldLabel": "Decision",
+              "fieldType": "radio",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "approve"
+                  },
+                  {
+                    "option": "edit"
+                  },
+                  {
+                    "option": "reject"
+                  }
+                ]
+              },
+              "requiredField": true
+            },
+            {
+              "fieldName": "note",
+              "fieldLabel": "Note",
+              "fieldType": "textarea"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "wait-approval",
+      "name": "Wait Coop Approval",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        2080,
+        -160
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const prior = $('Needs Coop Approval?').item.json;\nconst form = $input.first().json;\nconst decision = String(form.decision ?? form.Decision ?? '').trim().toLowerCase();\nif (!['approve', 'edit', 'reject'].includes(decision)) {\n  throw new Error('Unsupported Cooperations decision: ' + JSON.stringify(form.decision));\n}\nconst note = String(form.note ?? form.Note ?? '').trim();\nreturn [{\n  json: {\n    ...prior,\n    decision,\n    note,\n    approval: {\n      decision,\n      note,\n      return_to: prior.approval_request?.return_to ?? ''\n    }\n  }\n}];"
+      },
+      "id": "prepare-resume",
+      "name": "Prepare Coop Resume Input",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2340,
+        -160
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "toJson",
+        "mode": "each",
+        "binaryPropertyName": "data",
+        "options": {
+          "format": true,
+          "fileName": "operator-input.json"
+        }
+      },
+      "id": "convert-resume-input",
+      "name": "Convert Coop Resume Input",
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.1,
+      "position": [
+        2600,
+        -160
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "write",
+        "fileName": "={{$('Prepare Coop Resume Input').item.json.inputFile}}",
+        "dataPropertyName": "data",
+        "options": {}
+      },
+      "id": "write-resume-input",
+      "name": "Write Coop Resume Input",
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1.1,
+      "position": [
+        2860,
+        -160
+      ]
+    },
+    {
+      "parameters": {
+        "command": "=mamut-coop-step --action resume --run-id {{$('Prepare Coop Resume Input').item.json.runId}} --task-id {{$('Prepare Coop Resume Input').item.json.task_id}} --input-file {{$('Prepare Coop Resume Input').item.json.inputFile}} --lab-root {{$('Prepare Coop Resume Input').item.json.labRoot}} --runs-root {{$('Prepare Coop Resume Input').item.json.runsRoot}}"
+      },
+      "id": "resume-coop-step",
+      "name": "Resume Coop Step",
+      "type": "n8n-nodes-base.executeCommand",
+      "typeVersion": 1,
+      "position": [
+        3120,
+        -160
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const base = $('Prepare Coop Resume Input').item.json;\nconst item = $input.first().json;\nconst stdout = String(item.stdout ?? '');\nlet parsed;\ntry {\n  parsed = JSON.parse(stdout);\n} catch (error) {\n  throw new Error('Coop resume did not return JSON: ' + error.message + '\\n' + stdout);\n}\nif (parsed.schema_version !== 1) {\n  throw new Error('Unexpected coop schema_version: ' + parsed.schema_version);\n}\nif (parsed.ok !== true) {\n  throw new Error('Coop resume failed: ' + JSON.stringify(parsed.error));\n}\nconst taskId = parsed.cooperations?.task?.id ?? base.task_id ?? '';\nreturn [{\n  json: {\n    ...base,\n    coop_result: parsed,\n    run_id: parsed.run_id,\n    task_id: taskId,\n    step_kind: parsed.step_kind,\n    approval_request: parsed.approval_request ?? null,\n    artifact_path: parsed.artifact?.path ?? null,\n    log_path: parsed.log?.path ?? null,\n    state_fragment_path: parsed.state_fragment?.path ?? null,\n    next_phase_hint: parsed.next_phase_hint ?? null,\n    needs_approval: parsed.step_kind === 'waiting_approval'\n  }\n}];"
+      },
+      "id": "parse-resume",
+      "name": "Parse Coop Resume Output",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3380,
+        -160
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const item = $input.first().json;\nreturn [{\n  json: {\n    ok: true,\n    run_id: item.run_id,\n    task_id: item.task_id,\n    step_kind: item.step_kind,\n    artifact_path: item.artifact_path,\n    log_path: item.log_path,\n    state_fragment_path: item.state_fragment_path,\n    workflow_state: item.coop_result?.cooperations?.workflow_state ?? null,\n    stepper_snapshot: item.coop_result?.cooperations?.stepper_snapshot ?? null\n  }\n}];"
+      },
+      "id": "final-summary",
+      "name": "Coop Run Summary",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2080,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "mamut-cooperations-api",
+        "responseMode": "onReceived",
+        "options": {
+          "responseData": "Mamut Cooperations run accepted"
+        }
+      },
+      "id": "control-plane-webhook",
+      "name": "Start Mamut Cooperations API",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        40
+      ],
+      "webhookId": "mamut-cooperations-api"
+    }
+  ],
+  "connections": {
+    "Start Mamut Cooperations Run": {
+      "main": [
+        [
+          {
+            "node": "Edit Coop Inputs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Manual Smoke Trigger": {
+      "main": [
+        [
+          {
+            "node": "Edit Coop Inputs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Coop Inputs": {
+      "main": [
+        [
+          {
+            "node": "Init Coop Run Directory",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Init Coop Run Directory": {
+      "main": [
+        [
+          {
+            "node": "Convert Coop Input to JSON File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Convert Coop Input to JSON File": {
+      "main": [
+        [
+          {
+            "node": "Write Coop Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write Coop Input": {
+      "main": [
+        [
+          {
+            "node": "Start Coop Step",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Start Coop Step": {
+      "main": [
+        [
+          {
+            "node": "Parse Coop Output",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Coop Output": {
+      "main": [
+        [
+          {
+            "node": "Needs Coop Approval?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Needs Coop Approval?": {
+      "main": [
+        [
+          {
+            "node": "Wait Coop Approval",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Coop Run Summary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait Coop Approval": {
+      "main": [
+        [
+          {
+            "node": "Prepare Coop Resume Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Coop Resume Input": {
+      "main": [
+        [
+          {
+            "node": "Convert Coop Resume Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Convert Coop Resume Input": {
+      "main": [
+        [
+          {
+            "node": "Write Coop Resume Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write Coop Resume Input": {
+      "main": [
+        [
+          {
+            "node": "Resume Coop Step",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Resume Coop Step": {
+      "main": [
+        [
+          {
+            "node": "Parse Coop Resume Output",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Coop Resume Output": {
+      "main": [
+        [
+          {
+            "node": "Needs Coop Approval?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Start Mamut Cooperations API": {
+      "main": [
+        [
+          {
+            "node": "Edit Coop Inputs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "staticData": null,
+  "tags": [],
+  "triggerCount": 0,
+  "updatedAt": "2026-04-28T00:00:00.000Z",
+  "versionId": "mamut-cooperations-runtime-v1"
+}

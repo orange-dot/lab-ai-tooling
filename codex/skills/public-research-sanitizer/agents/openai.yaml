@@ -1,0 +1,4 @@
+interface:
+  display_name: "Public Research Sanitizer"
+  short_description: "Turn sensitive findings into publishable defensive summaries"
+  default_prompt: "Sanitize this research material for safe public release."

@@ -1,0 +1,56 @@
+{
+  "permissions": {
+    "allow": [
+      "Read(**)",
+      "Grep(**)",
+      "Glob(**)",
+      "Bash(git status:*)",
+      "Bash(git diff:*)",
+      "Bash(git log:*)",
+      "Bash(cargo check:*)",
+      "Bash(cargo build:*)",
+      "Bash(cargo test:*)",
+      "Bash(cmake:*)",
+      "Bash(ctest:*)",
+      "Bash(make:*)",
+      "Bash(bash scripts/smoke.sh)",
+      "Bash(lake build:*)",
+      "Bash(python3 -m py_compile:*)",
+      "Bash(find workspace:*)",
+      "Bash(find archives:*)",
+      "Bash(diff -r:*)"
+    ],
+    "deny": [
+      "Write(archives/**)",
+      "Edit(archives/**)",
+      "Bash(rm archives:*)",
+      "Bash(rm -rf archives:*)"
+    ]
+  },
+  "env": {
+    "LAB_ROOT": "${cwd}"
+  },
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": ".claude/hooks/session-init.sh"
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": ".claude/hooks/archives-guard.sh"
+          }
+        ]
+      }
+    ]
+  }
+}

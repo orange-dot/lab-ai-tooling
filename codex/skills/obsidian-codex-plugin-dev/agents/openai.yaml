@@ -1,0 +1,4 @@
+interface:
+  display_name: "Obsidian Codex Plugin Dev"
+  short_description: "Develop Obsidian plugins that call local Codex"
+  default_prompt: "Implement or review this Obsidian plugin with local Codex integration."

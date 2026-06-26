@@ -1,0 +1,4 @@
+interface:
+  display_name: "Rust Audio Runtime Review"
+  short_description: "Review DSP, runtime, patch, and realtime boundaries"
+  default_prompt: "Review this Rust audio runtime for DSP and realtime risks."

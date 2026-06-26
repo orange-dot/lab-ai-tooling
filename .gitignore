@@ -1,0 +1,60 @@
+# --- Credentials / secrets: never commit ---
+**/.credentials.json
+**/auth.json
+**/*.key
+**/*.pem
+**/installation_id
+
+# --- Runtime state / history / caches ---
+**/__pycache__/
+*.py[cod]
+**/*.sqlite
+**/*.sqlite-*
+**/history.jsonl
+**/session_index.jsonl
+**/stats-cache.json
+**/models_cache.json
+**/plugin-catalog-cache.json
+**/scheduled_tasks.lock
+**/.last-cleanup
+**/.last-update-result.json
+
+# --- Personal/state trees that must never be vendored in ---
+**/memories/
+**/agent-memory/
+**/sessions/
+**/session-env/
+**/shell-snapshots/
+**/shell_snapshots/
+**/file-history/
+**/paste-cache/
+**/plans/
+**/_retired/
+
+# --- Vendored copyrighted corpora & build artifacts (never publish) ---
+# Commercial book PDFs / ebooks
+**/*.pdf
+**/*.epub
+# Book-derived reference corpora (regenerate locally from your own copies)
+lab-root-tooling/plugins/go-library/references/sections/
+lab-root-tooling/plugins/go-library/references/themes/
+lab-root-tooling/plugins/go-library/references/sources/
+lab-root-tooling/plugins/go-library/references/index.md
+lab-root-tooling/plugins/go-library/references/metadata/
+lab-root-tooling/plugins/go-library/sources/
+lab-root-tooling/plugins/modern-c-library/references/full-book.md
+lab-root-tooling/plugins/modern-c-library/references/sections/
+lab-root-tooling/plugins/modern-c-library/references/themes/
+lab-root-tooling/plugins/modern-c-library/references/index.md
+lab-root-tooling/plugins/modern-c-library/references/metadata/
+lab-root-tooling/plugins/modern-c-library/assets/
+lab-root-tooling/plugins/compiler-design-in-c/references/sections/
+lab-root-tooling/plugins/compiler-design-in-c/references/themes/
+lab-root-tooling/plugins/compiler-design-in-c/references/index.md
+lab-root-tooling/plugins/compiler-design-in-c/references/source-map.md
+lab-root-tooling/plugins/compiler-design-in-c/references/metadata/
+# Compiled binaries / build output
+lab-root-tooling/plugins/mamut-lab-runner/bin/
+
+# --- OS noise ---
+.DS_Store

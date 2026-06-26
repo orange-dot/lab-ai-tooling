@@ -1,0 +1,4 @@
+interface:
+  display_name: "seL4 Microkit Systems Review"
+  short_description: "Review trusted-core repos with authority-boundary focus"
+  default_prompt: "Review this seL4 or Microkit repo for authority boundaries and proof posture."

@@ -1,0 +1,35 @@
+{
+  "name": "go-library",
+  "version": "0.1.0",
+  "description": "Local Go reference plugin built from pinned Go book PDFs plus an official go.dev URL catalog.",
+  "author": {
+    "name": "Mamut Lab"
+  },
+  "license": "UNLICENSED",
+  "keywords": [
+    "go",
+    "golang",
+    "reference",
+    "book",
+    "skills"
+  ],
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "Go Library",
+    "shortDescription": "Browse local Go book extracts by Learning Go chapters and cross-cutting themes.",
+    "longDescription": "Thin Codex plugin container for local Go references generated from pinned book PDFs, with chapter navigation, thematic overlays, and official go.dev URL routing.",
+    "developerName": "Mamut Lab",
+    "category": "Developer Tools",
+    "capabilities": [
+      "Read",
+      "Reference",
+      "Index"
+    ],
+    "defaultPrompt": [
+      "Route this Go question to the right chapter or theme reference.",
+      "Find the Go coverage for modules, workspaces, and the go command.",
+      "Show the local Go references for concurrency, context, and testing."
+    ],
+    "brandColor": "#00ADD8"
+  }
+}

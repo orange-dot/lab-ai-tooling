@@ -1,0 +1,4 @@
+interface:
+  display_name: "Formal Proof Readiness"
+  short_description: "Separate smoke proof from theorem-proof readiness"
+  default_prompt: "Assess this repo for smoke proof versus formal proof readiness."

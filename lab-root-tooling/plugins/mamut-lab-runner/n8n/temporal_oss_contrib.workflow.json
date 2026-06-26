@@ -1,0 +1,559 @@
+{
+  "id": "temporalOssContrib01",
+  "name": "Temporal OSS Contribution Run",
+  "nodes": [
+    {
+      "parameters": {
+        "authentication": "none",
+        "path": "temporal-oss-contrib",
+        "formTitle": "Temporal OSS Contribution Run",
+        "formDescription": "Start a durable read-only OSS contribution run backed by Temporal.",
+        "formFields": {
+          "values": [
+            {
+              "fieldName": "idea",
+              "fieldLabel": "Idea",
+              "fieldType": "textarea",
+              "requiredField": true,
+              "placeholder": "Describe the Temporal issue or contribution direction."
+            },
+            {
+              "fieldName": "target",
+              "fieldLabel": "Local target",
+              "fieldType": "text",
+              "defaultValue": "workspace/platform/temporal",
+              "requiredField": true
+            },
+            {
+              "fieldName": "gateway_url",
+              "fieldLabel": "Gateway URL",
+              "fieldType": "text",
+              "defaultValue": "http://127.0.0.1:8787",
+              "requiredField": true
+            }
+          ]
+        },
+        "responseMode": "onReceived",
+        "options": {
+          "buttonLabel": "Start Temporal run",
+          "appendAttribution": false,
+          "respondWithOptions": {
+            "values": {
+              "respondWith": "text",
+              "formSubmittedText": "Temporal-backed OSS run started. Continue in n8n executions."
+            }
+          }
+        }
+      },
+      "id": "start-temporal-run",
+      "name": "Start Temporal OSS Run",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.5,
+      "position": [
+        0,
+        -140
+      ],
+      "webhookId": "temporal-oss-contrib"
+    },
+    {
+      "parameters": {},
+      "id": "manual-smoke-trigger",
+      "name": "Manual Smoke Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const rawInput = $input.first().json;\nconst input = rawInput.body && typeof rawInput.body === 'object' ? rawInput.body : rawInput;\nconst isManualSmoke = Object.keys(input).length === 0;\nconst pad = (value) => String(value).padStart(2, '0');\nconst now = new Date();\nconst timestamp = String(now.getUTCFullYear()) + pad(now.getUTCMonth() + 1) + pad(now.getUTCDate()) + 'T' + pad(now.getUTCHours()) + pad(now.getUTCMinutes()) + pad(now.getUTCSeconds()) + 'Z';\nlet executionId = String(Date.now()).slice(-8);\ntry { executionId = String($execution.id ?? executionId); } catch (error) {}\nconst text = (value, fallback) => String(value ?? fallback ?? '').trim();\nconst runId = `${timestamp}-temporal-${executionId}`;\nconst gatewayUrl = text(input.gateway_url, 'http://127.0.0.1:8787').replace(/\\/$/, '');\nconst target = text(input.target, 'workspace/platform/temporal');\nconst idea = text(input.idea, isManualSmoke ? 'Manual smoke run for Temporal-backed OSS contribution workflow.' : 'Investigate a bounded Temporal OSS contribution.');\nreturn [{\n  json: {\n    runId,\n    gatewayUrl,\n    target,\n    sandbox: 'read-only',\n    policy: 'temporal',\n    run_kind: 'oss_contrib',\n    dry_run: true,\n    connect_temporal: true,\n    approval_policy: 'human_required',\n    capabilities: ['plugin:github', 'plugin:go-library'],\n    idea\n  }\n}];"
+      },
+      "id": "edit-temporal-inputs",
+      "name": "Edit Temporal Inputs",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        280,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{$json.gatewayUrl + '/runs'}}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ schema_version: 1, run_id: $json.runId, run_kind: $json.run_kind, target: $json.target, policy: $json.policy, sandbox: $json.sandbox, idea: $json.idea, approval_policy: $json.approval_policy, capabilities: $json.capabilities, dry_run: $json.dry_run, connect_temporal: $json.connect_temporal }) }}",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "id": "start-gateway-run",
+      "name": "Start Gateway Run",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        560,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "url": "={{$('Edit Temporal Inputs').item.json.gatewayUrl + '/runs/' + $('Edit Temporal Inputs').item.json.runId}}",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "id": "get-temporal-status",
+      "name": "Get Temporal Status",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        840,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const base = $('Edit Temporal Inputs').item.json;\nconst status = $input.first().json;\nif (status.schema_version !== 1) {\n  throw new Error('Unexpected gateway schema_version: ' + status.schema_version);\n}\nif (status.ok !== true) {\n  throw new Error('Temporal gateway failed: ' + JSON.stringify(status.error));\n}\nreturn [{\n  json: {\n    ...base,\n    gateway_status: status,\n    status: status.status,\n    current_phase: status.current_phase,\n    approval_request: status.approval_request ?? null,\n    artifacts: status.artifacts ?? [],\n    needs_approval: status.status === 'waiting_approval',\n    still_running: ['created', 'running', 'approval_received'].includes(status.status)\n  }\n}];"
+      },
+      "id": "parse-temporal-status",
+      "name": "Parse Temporal Status",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1120,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "needs-temporal-approval",
+              "leftValue": "={{$json.needs_approval}}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "if-needs-approval",
+      "name": "Needs Temporal Approval?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1400,
+        -80
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "temporal-still-running",
+              "leftValue": "={{$json.still_running}}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "if-still-running",
+      "name": "Temporal Still Running?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1680,
+        140
+      ]
+    },
+    {
+      "parameters": {
+        "resume": "timeInterval",
+        "amount": 5,
+        "unit": "seconds",
+        "options": {}
+      },
+      "id": "poll-delay",
+      "name": "Poll Delay",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        1960,
+        20
+      ]
+    },
+    {
+      "parameters": {
+        "resume": "form",
+        "incomingAuthentication": "none",
+        "formTitle": "Approve Temporal Plan",
+        "formFields": {
+          "values": [
+            {
+              "fieldName": "decision",
+              "fieldLabel": "Decision",
+              "fieldType": "radio",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "approve"
+                  },
+                  {
+                    "option": "edit"
+                  },
+                  {
+                    "option": "reject"
+                  }
+                ]
+              },
+              "requiredField": true
+            },
+            {
+              "fieldName": "note",
+              "fieldLabel": "Note",
+              "fieldType": "textarea"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "wait-plan-approval",
+      "name": "Wait Plan Approval",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        1680,
+        -220
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const base = $('Parse Temporal Status').item.json;\nconst approval = $input.first().json;\nconst rawDecision = String(approval.decision ?? 'approve').trim().toLowerCase();\nconst decision = rawDecision === 'edit' ? 'return-to-step' : rawDecision;\nif (!['approve', 'return-to-step', 'reject'].includes(decision)) {\n  throw new Error(`Unsupported approval decision: ${rawDecision}`);\n}\nreturn [{\n  json: {\n    ...base,\n    approval_body: {\n      schema_version: 1,\n      state_id: base.approval_request?.state_id ?? 'plan_approval_wait',\n      decision,\n      note: String(approval.note ?? '').trim(),\n      return_to: base.approval_request?.return_to ?? 'plan'\n    }\n  }\n}];"
+      },
+      "id": "build-approval-signal",
+      "name": "Build Approval Signal",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1960,
+        -220
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{$json.gatewayUrl + '/runs/' + $json.runId + '/signals/approval'}}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.approval_body) }}",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "id": "signal-approval",
+      "name": "Signal Approval",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2240,
+        -220
+      ]
+    },
+    {
+      "parameters": {
+        "resume": "timeInterval",
+        "amount": 5,
+        "unit": "seconds",
+        "options": {}
+      },
+      "id": "final-poll-delay",
+      "name": "Final Poll Delay",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        2520,
+        -220
+      ]
+    },
+    {
+      "parameters": {
+        "url": "={{$('Edit Temporal Inputs').item.json.gatewayUrl + '/runs/' + $('Edit Temporal Inputs').item.json.runId}}",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "id": "get-final-status",
+      "name": "Get Final Status",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2800,
+        -80
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const base = $('Edit Temporal Inputs').item.json;\nconst status = $input.first().json.gateway_status ?? $input.first().json;\nconst artifacts = status.artifacts ?? [];\nreturn [{\n  json: {\n    run_id: base.runId,\n    status: status.status,\n    current_phase: status.current_phase,\n    temporal: status.temporal,\n    artifact_count: artifacts.length,\n    artifact_paths: artifacts.map((artifact) => artifact.path),\n    run_dir: status.paths?.run_dir ?? null,\n    error: status.error ?? null\n  }\n}];"
+      },
+      "id": "render-summary",
+      "name": "Render Temporal Summary",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3080,
+        -80
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "temporal-oss-contrib-api",
+        "responseMode": "onReceived",
+        "options": {
+          "responseData": "Temporal OSS run accepted"
+        }
+      },
+      "id": "control-plane-webhook",
+      "name": "Start Temporal OSS API",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        40
+      ],
+      "webhookId": "temporal-oss-contrib-api"
+    }
+  ],
+  "connections": {
+    "Start Temporal OSS Run": {
+      "main": [
+        [
+          {
+            "node": "Edit Temporal Inputs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Manual Smoke Trigger": {
+      "main": [
+        [
+          {
+            "node": "Edit Temporal Inputs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Temporal Inputs": {
+      "main": [
+        [
+          {
+            "node": "Start Gateway Run",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Start Gateway Run": {
+      "main": [
+        [
+          {
+            "node": "Get Temporal Status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Temporal Status": {
+      "main": [
+        [
+          {
+            "node": "Parse Temporal Status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Temporal Status": {
+      "main": [
+        [
+          {
+            "node": "Needs Temporal Approval?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Needs Temporal Approval?": {
+      "main": [
+        [
+          {
+            "node": "Wait Plan Approval",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Temporal Still Running?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Temporal Still Running?": {
+      "main": [
+        [
+          {
+            "node": "Poll Delay",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Render Temporal Summary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Poll Delay": {
+      "main": [
+        [
+          {
+            "node": "Get Temporal Status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait Plan Approval": {
+      "main": [
+        [
+          {
+            "node": "Build Approval Signal",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Approval Signal": {
+      "main": [
+        [
+          {
+            "node": "Signal Approval",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Signal Approval": {
+      "main": [
+        [
+          {
+            "node": "Final Poll Delay",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Final Poll Delay": {
+      "main": [
+        [
+          {
+            "node": "Get Final Status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Final Status": {
+      "main": [
+        [
+          {
+            "node": "Render Temporal Summary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Start Temporal OSS API": {
+      "main": [
+        [
+          {
+            "node": "Edit Temporal Inputs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "versionId": "temporal-oss-contrib-v1"
+}

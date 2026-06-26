@@ -1,0 +1,32 @@
+{
+  "name": "gemini-obsidian-bridge",
+  "version": "1.0.0",
+  "description": "Creates and appends local Obsidian Markdown notes for CLI run logs and decision records.",
+  "author": {
+    "name": "Mamut Lab"
+  },
+  "license": "ISC",
+  "keywords": [
+    "obsidian",
+    "markdown",
+    "notes",
+    "codex"
+  ],
+  "interface": {
+    "displayName": "Gemini Obsidian Bridge",
+    "shortDescription": "Write CLI logs and decisions into Obsidian.",
+    "longDescription": "Provides local TypeScript tooling for appending command output to Markdown notes and creating decision-note templates in an Obsidian vault.",
+    "developerName": "Mamut Lab",
+    "category": "Developer Tools",
+    "capabilities": [
+      "Write",
+      "Notes"
+    ],
+    "defaultPrompt": [
+      "Append this run log to an Obsidian note.",
+      "Create an Obsidian decision note.",
+      "Record this CLI session."
+    ],
+    "brandColor": "#7C3AED"
+  }
+}

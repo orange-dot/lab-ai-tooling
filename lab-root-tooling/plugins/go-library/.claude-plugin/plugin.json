@@ -1,0 +1,10 @@
+{
+  "name": "go-library",
+  "version": "0.1.0",
+  "description": "Local Go reference plugin — Learning Go (spine) plus Pro Go / Mastering Go / Distributed Services with Go overlays and go.dev URL catalog. Pinned by SHA256.",
+  "license": "UNLICENSED",
+  "capabilities": {
+    "skills": true
+  },
+  "keywords": ["go", "golang", "reference", "book"]
+}

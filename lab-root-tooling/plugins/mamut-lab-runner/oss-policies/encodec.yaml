@@ -1,0 +1,28 @@
+version: 1
+id: encodec
+upstream_repo: facebookresearch/encodec
+fork_repo: orange-dot/encodec
+fork_remote: origin
+default_target: workspace/systems/encodec
+default_base: main
+branch_prefix: fix/
+draft_pr_required: true
+pr_comments_allowed: true
+issue_comments_allowed: false
+max_files_changed: 8
+allowed_targets:
+  - workspace/systems/encodec
+allowed_write_phases:
+  - branch_prepare
+  - implement
+  - push_branch
+  - create_draft_pr
+  - post_comment
+  - rerun_ci
+  - nudge_followup
+validation_commands:
+  - git diff --check
+  - python3 -m compileall -q encodec
+search_queries:
+  - repo:facebookresearch/encodec is:issue is:open no:assignee
+  - repo:facebookresearch/encodec is:issue is:open label:"good first issue"

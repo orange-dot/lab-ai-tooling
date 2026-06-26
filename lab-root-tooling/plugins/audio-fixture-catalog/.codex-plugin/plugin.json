@@ -1,0 +1,32 @@
+{
+  "name": "audio-fixture-catalog",
+  "version": "0.1.0",
+  "description": "Catalogs compositions, patches, fixtures, hardware artifacts, and simulation assets across the audio repo families.",
+  "author": {
+    "name": "Mamut Lab"
+  },
+  "license": "MIT",
+  "keywords": [
+    "audio",
+    "fixtures",
+    "patches",
+    "catalog"
+  ],
+  "interface": {
+    "displayName": "Audio Fixture Catalog",
+    "shortDescription": "Index compositions, fixtures, patches, and models across audio repos.",
+    "longDescription": "Scans the audio-oriented repo families and emits a normalized catalog of compositions, fixtures, bench assets, models, and runtime support files.",
+    "developerName": "Mamut Lab",
+    "category": "Developer Tools",
+    "capabilities": [
+      "Read",
+      "Index"
+    ],
+    "defaultPrompt": [
+      "Catalog the audio fixtures in this lab.",
+      "List patches and compositions across the audio repos.",
+      "Show the hardware and simulation assets for EPM and PC4."
+    ],
+    "brandColor": "#1D4ED8"
+  }
+}

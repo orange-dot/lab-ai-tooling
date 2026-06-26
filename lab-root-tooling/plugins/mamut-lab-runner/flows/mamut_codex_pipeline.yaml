@@ -1,0 +1,107 @@
+version: 1
+flow:
+  id: mamut_codex_pipeline
+  name: Mamut Codex Pipeline
+  start_at: plan
+  states:
+    plan:
+      type: agent
+      role: architect
+      next: plan_check
+
+    plan_check:
+      type: approval
+      return_to: plan
+      if_unattended: reject
+      options:
+        - approve
+        - return-to-step
+        - reject
+      on:
+        approve: gemini_review
+        return-to-step: plan
+        reject: rejected
+
+    gemini_review:
+      type: agent
+      role: reviewer
+      next: review_check
+
+    review_check:
+      type: approval
+      return_to: plan_refine
+      if_unattended: reject
+      options:
+        - approve
+        - return-to-step
+        - reject
+      on:
+        approve: implement
+        return-to-step: plan_refine
+        reject: rejected
+
+    plan_refine:
+      type: agent
+      role: architect
+      next: refine_check
+
+    refine_check:
+      type: approval
+      return_to: plan_refine
+      if_unattended: reject
+      options:
+        - approve
+        - return-to-step
+        - reject
+      on:
+        approve: gemini_review
+        return-to-step: plan_refine
+        reject: rejected
+
+    implement:
+      type: agent
+      role: implementer
+      next: gemini_final
+
+    gemini_final:
+      type: agent
+      role: reviewer
+      next: final_check
+
+    final_check:
+      type: approval
+      return_to: implement
+      if_unattended: reject
+      options:
+        - approve
+        - return-to-step
+        - reject
+      on:
+        approve: report
+        return-to-step: implement
+        reject: rejected
+
+    report:
+      type: report
+      artifact: final_report
+      sections:
+        - title: Idea
+          ref: task.description
+        - title: Plan
+          ref: state.plan.content
+        - title: Refined Plan
+          ref: state.plan_refine.content
+        - title: Gemini Review
+          ref: state.gemini_review.content
+        - title: Implementation Result
+          ref: state.implement.content
+        - title: Gemini Final
+          ref: state.gemini_final.content
+      next: done
+
+    rejected:
+      type: fail
+      message: Pipeline stopped or rejected at human checkpoint
+
+    done:
+      type: succeed

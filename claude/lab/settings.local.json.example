@@ -1,0 +1,16 @@
+{
+  "permissions": {
+    "allow": [
+      "Skill(cpp-core-guidelines-review)",
+      "Skill(sel4-microkit-systems-review)",
+      "Bash(git fetch *)",
+      "Bash(git switch *)",
+      "Bash(git add *)",
+      "Bash(git commit *)",
+      "Bash(cargo clippy *)",
+      "Bash(cargo fmt *)",
+      "Bash(gh pr *)",
+      "Bash(gh api *)"
+    ]
+  }
+}

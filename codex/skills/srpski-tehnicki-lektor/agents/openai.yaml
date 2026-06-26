@@ -1,0 +1,4 @@
+interface:
+  display_name: "Srpski Tehnički Lektor"
+  short_description: "Lektura srpskog tehničkog teksta"
+  default_prompt: "Use $srpski-tehnicki-lektor to rewrite this technical text into standard Serbian and keep English only where Serbian lacks a settled equivalent."

@@ -1,0 +1,35 @@
+{
+  "name": "sel4-systems-review",
+  "version": "0.1.0",
+  "description": "Codex skills for strict seL4, Microkit, LionsOS, and kernel-adjacent C/Rust systems review and hot-path optimization.",
+  "author": {
+    "name": "Mamut Lab"
+  },
+  "license": "UNLICENSED",
+  "keywords": [
+    "sel4",
+    "microkit",
+    "lionsos",
+    "systems-review",
+    "skills"
+  ],
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "seL4 Systems Review",
+    "shortDescription": "Review and optimize seL4-adjacent C and Rust systems code with kernel-grade discipline.",
+    "longDescription": "Repo-local Codex plugin converted from Mamut seL4 review agents. It provides focused skills for C and Rust file reviews, subsystem reviews, integrated architecture reviews, and correctness-preserving hot-path optimization.",
+    "developerName": "Mamut Lab",
+    "category": "Developer Tools",
+    "capabilities": [
+      "Review",
+      "Optimize",
+      "Read"
+    ],
+    "defaultPrompt": [
+      "Review this seL4 or Microkit subsystem for correctness and boundary integrity.",
+      "Audit this Rust seL4 wrapper for unsafe, ownership, and FFI issues.",
+      "Optimize this hot path without weakening authority or protocol clarity."
+    ],
+    "brandColor": "#D94A38"
+  }
+}

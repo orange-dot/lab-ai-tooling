@@ -1,0 +1,7 @@
+interface:
+  display_name: "English Technical Music Writer"
+  short_description: "Rewrite music-tech copy with a human voice"
+  default_prompt: "Use $english-technical-music-writer to rewrite this public music-tech copy so it sounds concrete, human, and technically exact."
+
+policy:
+  allow_implicit_invocation: true

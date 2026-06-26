@@ -1,0 +1,4 @@
+interface:
+  display_name: "Spec Contract Audit"
+  short_description: "Audit docs, headers, schemas, and code for drift"
+  default_prompt: "Audit this repo for spec, contract, or schema drift."

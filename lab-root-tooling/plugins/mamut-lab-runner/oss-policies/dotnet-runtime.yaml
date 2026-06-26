@@ -1,0 +1,29 @@
+version: 1
+id: dotnet-runtime
+upstream_repo: dotnet/runtime
+fork_repo: orange-dot/runtime
+fork_remote: fork
+default_target: workspace/platform/runtime
+default_base: main
+branch_prefix: issue-
+draft_pr_required: true
+pr_comments_allowed: true
+issue_comments_allowed: false
+max_files_changed: 8
+allowed_targets:
+  - workspace/platform/runtime
+  - workspace/platform/runtime-claude
+allowed_write_phases:
+  - branch_prepare
+  - implement
+  - push_branch
+  - create_draft_pr
+  - post_comment
+  - rerun_ci
+  - nudge_followup
+validation_commands:
+  - git diff --check
+  - .dotnet/dotnet build src/tests/JIT/opt/OptimizeBools/optboolsreturn.csproj -v minimal
+search_queries:
+  - repo:dotnet/runtime is:issue is:open no:assignee label:help-wanted
+  - repo:dotnet/runtime is:issue is:open "good first issue"

@@ -1,0 +1,7 @@
+interface:
+  display_name: "English Career Materials Writer"
+  short_description: "Rewrite CV and application copy with a human voice"
+  default_prompt: "Use $english-career-materials-writer to rewrite this CV, cover letter, or application answer so it sounds specific, credible, and not AI-generated."
+
+policy:
+  allow_implicit_invocation: true

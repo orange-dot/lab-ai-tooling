@@ -1,0 +1,1127 @@
+{
+  "id": "mamutCodexDirect01",
+  "name": "Mamut Codex Direct Flow",
+  "nodes": [
+    {
+      "parameters": {
+        "authentication": "none",
+        "path": "mamut-codex-direct",
+        "formTitle": "Mamut Codex Run",
+        "formDescription": "Start a Mamut Lab Codex/Gemini workflow.",
+        "formFields": {
+          "values": [
+            {
+              "fieldName": "idea",
+              "fieldLabel": "Idea",
+              "fieldType": "textarea",
+              "requiredField": true,
+              "placeholder": "Describe the Mamut Lab task for Codex."
+            },
+            {
+              "fieldName": "target",
+              "fieldLabel": "Target",
+              "fieldType": "text",
+              "defaultValue": "workspace/product/n8n",
+              "requiredField": true
+            },
+            {
+              "fieldName": "sandbox",
+              "fieldLabel": "Base sandbox",
+              "fieldType": "dropdown",
+              "defaultValue": "read-only",
+              "requiredField": true,
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "read-only"
+                  },
+                  {
+                    "option": "workspace-write"
+                  }
+                ]
+              }
+            },
+            {
+              "fieldName": "implementSandbox",
+              "fieldLabel": "Implement sandbox",
+              "fieldType": "dropdown",
+              "defaultValue": "read-only",
+              "requiredField": true,
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "read-only"
+                  },
+                  {
+                    "option": "workspace-write"
+                  }
+                ]
+              }
+            },
+            {
+              "fieldName": "capabilityPreset",
+              "fieldLabel": "Capability preset",
+              "fieldType": "dropdown",
+              "defaultValue": "modern-c-plus-cpp-safety",
+              "requiredField": true,
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "modern-c-plus-cpp-safety"
+                  },
+                  {
+                    "option": "modern-c-only"
+                  },
+                  {
+                    "option": "cpp-safety-only"
+                  }
+                ]
+              }
+            },
+            {
+              "fieldName": "dry_run",
+              "fieldLabel": "Dry run",
+              "fieldType": "dropdown",
+              "defaultValue": "true",
+              "requiredField": true,
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "true"
+                  },
+                  {
+                    "option": "false"
+                  }
+                ]
+              }
+            },
+            {
+              "fieldName": "requireCheckpoints",
+              "fieldLabel": "Require checkpoints",
+              "fieldType": "dropdown",
+              "defaultValue": "true",
+              "requiredField": true,
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "true"
+                  },
+                  {
+                    "option": "false"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "responseMode": "onReceived",
+        "options": {
+          "buttonLabel": "Start run",
+          "appendAttribution": false,
+          "respondWithOptions": {
+            "values": {
+              "respondWith": "text",
+              "formSubmittedText": "Mamut Codex run started. Open http://localhost:5681 for approvals or track progress in n8n executions."
+            }
+          }
+        }
+      },
+      "id": "form-trigger",
+      "name": "Start Mamut Codex Run",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.5,
+      "position": [
+        0,
+        -120
+      ],
+      "webhookId": "mamut-codex-direct"
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "mamut-codex-direct-api",
+        "responseMode": "onReceived",
+        "options": {
+          "responseData": "Mamut Codex run accepted"
+        }
+      },
+      "id": "control-plane-webhook",
+      "name": "Start Mamut Codex API",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        40
+      ],
+      "webhookId": "mamut-codex-direct-api"
+    },
+    {
+      "parameters": {},
+      "id": "manual-smoke-trigger",
+      "name": "Manual Smoke Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        180
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const rawInput = $input.first().json;\nconst input = rawInput.body && typeof rawInput.body === 'object' ? rawInput.body : rawInput;\nconst isManualSmoke = Object.keys(input).length === 0;\nconst pad = (value) => String(value).padStart(2, '0');\nconst now = new Date();\nconst timestamp = String(now.getUTCFullYear()) + pad(now.getUTCMonth() + 1) + pad(now.getUTCDate()) + pad(now.getUTCHours()) + pad(now.getUTCMinutes()) + pad(now.getUTCSeconds());\nlet executionId = String(Date.now()).slice(-8);\ntry {\n  executionId = String($execution.id ?? executionId);\n} catch (error) {}\nconst generatedRunId = `${timestamp}-${executionId}`;\nconst candidateRunId = String(input.runId ?? '').trim();\nif (candidateRunId && !/^[0-9]{14}-(?:[0-9]+|cp-[a-f0-9]{6})$/.test(candidateRunId)) {\n  throw new Error(`Unsupported runId: ${candidateRunId}`);\n}\nconst runId = candidateRunId || generatedRunId;\nconst labRoot = '${LAB_ROOT}';\nconst runsRoot = `${labRoot}/runs/mamut-lab-n8n`;\nconst inputFile = `${runsRoot}/${runId}-architect.json`;\nconst text = (value, fallback) => {\n  const resolved = value ?? fallback;\n  return String(resolved ?? '').trim();\n};\nconst bool = (value, fallback) => {\n  if (value === undefined || value === null || value === '') return fallback;\n  if (typeof value === 'boolean') return value;\n  return ['true', '1', 'yes', 'on'].includes(String(value).trim().toLowerCase());\n};\nconst capabilitiesByPreset = {\n  'modern-c-plus-cpp-safety': 'plugin:modern-c-library,plugin_skill:cpp-core-guidelines:theme-safety-reviewer',\n  'modern-c-only': 'plugin:modern-c-library',\n  'cpp-safety-only': 'plugin:cpp-core-guidelines,plugin_skill:cpp-core-guidelines:theme-safety-reviewer'\n};\nconst dryRun = bool(input.dry_run ?? input.dryRun, true);\nconst approvalMode = text(input.approvalMode, 'checkpointed');\nif (!['checkpointed', 'autonomous'].includes(approvalMode)) {\n  throw new Error(`Unsupported approvalMode: ${approvalMode}`);\n}\nlet requireCheckpoints = approvalMode === 'autonomous' ? false : bool(input.requireCheckpoints, !isManualSmoke);\nconst sandbox = text(input.sandbox, 'read-only');\nconst implementSandbox = text(input.implementSandbox, 'read-only');\nif (!['read-only', 'workspace-write'].includes(sandbox)) {\n  throw new Error(`Unsupported sandbox: ${sandbox}`);\n}\nif (!['read-only', 'workspace-write'].includes(implementSandbox)) {\n  throw new Error(`Unsupported implementSandbox: ${implementSandbox}`);\n}\nif (!dryRun && sandbox === 'workspace-write') {\n  throw new Error('Real runs must keep base sandbox read-only. Use implementSandbox=workspace-write for the approved implement phase.');\n}\nif (implementSandbox === 'workspace-write') {\n  if (approvalMode === 'autonomous') {\n    throw new Error('Autonomous direct runs require implementSandbox=read-only.');\n  }\n  requireCheckpoints = true;\n}\nconst capabilityPreset = text(input.capabilityPreset, 'modern-c-plus-cpp-safety');\nconst capabilities = capabilitiesByPreset[capabilityPreset];\nif (!capabilities) {\n  throw new Error(`Unsupported capabilityPreset: ${capabilityPreset}`);\n}\nconst idea = text(input.idea, 'Describe the Mamut Lab Codex task here.');\nconst target = text(input.target, 'workspace/product/n8n');\nreturn [{\n  json: {\n    runId,\n    labRoot,\n    runsRoot,\n    inputFile,\n    target,\n    sandbox,\n    implementSandbox,\n    profile: 'mamut_codex',\n    capabilityPreset,\n    capabilities,\n    idea,\n    dry_run: dryRun,\n    requireCheckpoints,\n    approvalMode,\n    submittedBy: text(input.submittedBy, null),\n    submittedAt: text(input.submittedAt, null),\n    sourceExecutionId: text(input.sourceExecutionId, null),\n    sourceRunId: text(input.sourceRunId, null),\n    sourcePhase: text(input.sourcePhase, null)\n  }\n}];"
+      },
+      "id": "edit-fields",
+      "name": "Edit Direct Inputs",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        280,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "toJson",
+        "mode": "each",
+        "binaryPropertyName": "data",
+        "options": {
+          "format": true,
+          "fileName": "architect.json"
+        }
+      },
+      "id": "convert-input",
+      "name": "Convert Input to JSON File",
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.1,
+      "position": [
+        500,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "write",
+        "fileName": "={{$('Edit Direct Inputs').item.json.inputFile}}",
+        "dataPropertyName": "data",
+        "options": {}
+      },
+      "id": "write-input",
+      "name": "Write Phase Input",
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1.1,
+      "position": [
+        760,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "command": "=mamut-codex-phase --run-id {{$('Edit Direct Inputs').item.json.runId}} --phase architect --input-file {{$('Edit Direct Inputs').item.json.inputFile}} --lab-root {{$('Edit Direct Inputs').item.json.labRoot}} --runs-root {{$('Edit Direct Inputs').item.json.runsRoot}}{{$('Edit Direct Inputs').item.json.dry_run ? ' --dry-run' : ''}}"
+      },
+      "id": "architect-phase",
+      "name": "Architect Phase",
+      "type": "n8n-nodes-base.executeCommand",
+      "typeVersion": 1,
+      "position": [
+        1020,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Approval inbox\nOpen http://localhost:5681 to see every waiting checkpoint with an approval button.\n\nFallback: open the previous `Expose ... Approval Link` node output and copy `approval_url`.",
+        "height": 180,
+        "width": 460
+      },
+      "id": "approval-links-note",
+      "name": "Approval Links Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1460,
+        -560
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const item = $input.first().json;\nconst stdout = String(item.stdout ?? '');\nlet parsed;\ntry {\n  parsed = JSON.parse(stdout);\n} catch (error) {\n  throw new Error('Phase did not return JSON: ' + error.message + '\\n' + stdout);\n}\nif (parsed.schema_version !== 1) {\n  throw new Error('Unexpected phase schema_version: ' + parsed.schema_version);\n}\nif (parsed.ok !== true) {\n  throw new Error('Phase ' + parsed.phase + ' failed: ' + JSON.stringify(parsed.error));\n}\nreturn [{\n  json: {\n    ...item,\n    phase_result: parsed,\n    phase: parsed.phase,\n    run_id: parsed.run_id,\n    artifact_path: parsed.artifact?.path ?? null,\n    log_path: parsed.log?.path ?? null,\n    state_fragment_path: parsed.state_fragment?.path ?? null,\n    next_phase_hint: parsed.next_phase_hint ?? null\n  }\n}];"
+      },
+      "id": "parse-architect",
+      "name": "Parse Architect Output",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1280,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "checkpoint-after-architect-condition",
+              "leftValue": "={{ $('Edit Direct Inputs').item.json.requireCheckpoints }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "if-architect-checkpoint",
+      "name": "Checkpoint After Architect?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1540,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "approval-phase-architect",
+              "name": "approval_phase",
+              "value": "architect",
+              "type": "string"
+            },
+            {
+              "id": "approval-url-architect",
+              "name": "approval_url",
+              "value": "={{ $execution.resumeFormUrl }}",
+              "type": "string"
+            },
+            {
+              "id": "approval-instructions-architect",
+              "name": "approval_instructions",
+              "value": "Open approval_url to approve or reject this checkpoint.",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "expose-architect-approval-link",
+      "name": "Expose Architect Approval Link",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1800,
+        -320
+      ]
+    },
+    {
+      "parameters": {
+        "resume": "form",
+        "incomingAuthentication": "none",
+        "formTitle": "Approve Architect Phase",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "decision",
+              "fieldType": "radio",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "approve"
+                  },
+                  {
+                    "option": "reject"
+                  }
+                ]
+              },
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "notes",
+              "fieldType": "textarea"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "wait-architect-approval",
+      "name": "Wait Architect Approval",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        1800,
+        -160
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const item = $input.first().json;\nconst raw = item.decision ?? item.Decision ?? item.approval ?? item.Approval ?? '';\nconst decision = String(raw).trim().toLowerCase();\nif (!['approve', 'approved', 'yes', 'go'].includes(decision)) {\n  throw new Error('Checkpoint rejected or missing approval decision: ' + JSON.stringify(raw));\n}\nreturn [{ json: { ...item, checkpointApproved: true, checkpointDecision: decision, checkpointNotes: item.notes ?? item.Notes ?? '' } }];"
+      },
+      "id": "validate-architect-approval",
+      "name": "Validate Architect Approval",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2060,
+        -160
+      ]
+    },
+    {
+      "parameters": {
+        "command": "=mamut-codex-phase --run-id {{$('Edit Direct Inputs').item.json.runId}} --phase gemini_review --input-file {{$('Edit Direct Inputs').item.json.inputFile}} --lab-root {{$('Edit Direct Inputs').item.json.labRoot}} --runs-root {{$('Edit Direct Inputs').item.json.runsRoot}}{{$('Edit Direct Inputs').item.json.dry_run ? ' --dry-run' : ''}}"
+      },
+      "id": "gemini-review-phase",
+      "name": "Gemini Review Phase",
+      "type": "n8n-nodes-base.executeCommand",
+      "typeVersion": 1,
+      "position": [
+        2320,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const item = $input.first().json;\nconst stdout = String(item.stdout ?? '');\nlet parsed;\ntry {\n  parsed = JSON.parse(stdout);\n} catch (error) {\n  throw new Error('Phase did not return JSON: ' + error.message + '\\n' + stdout);\n}\nif (parsed.schema_version !== 1) {\n  throw new Error('Unexpected phase schema_version: ' + parsed.schema_version);\n}\nif (parsed.ok !== true) {\n  throw new Error('Phase ' + parsed.phase + ' failed: ' + JSON.stringify(parsed.error));\n}\nreturn [{\n  json: {\n    ...item,\n    phase_result: parsed,\n    phase: parsed.phase,\n    run_id: parsed.run_id,\n    artifact_path: parsed.artifact?.path ?? null,\n    log_path: parsed.log?.path ?? null,\n    state_fragment_path: parsed.state_fragment?.path ?? null,\n    next_phase_hint: parsed.next_phase_hint ?? null\n  }\n}];"
+      },
+      "id": "parse-gemini-review",
+      "name": "Parse Gemini Review Output",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2580,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "checkpoint-after-gemini-review-condition",
+              "leftValue": "={{ $('Edit Direct Inputs').item.json.requireCheckpoints }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "if-gemini-review-checkpoint",
+      "name": "Checkpoint After Gemini Review?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2840,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "approval-phase-gemini-review",
+              "name": "approval_phase",
+              "value": "gemini_review",
+              "type": "string"
+            },
+            {
+              "id": "approval-url-gemini-review",
+              "name": "approval_url",
+              "value": "={{ $execution.resumeFormUrl }}",
+              "type": "string"
+            },
+            {
+              "id": "approval-instructions-gemini-review",
+              "name": "approval_instructions",
+              "value": "Open approval_url to approve or reject this checkpoint.",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "expose-gemini-review-approval-link",
+      "name": "Expose Gemini Review Approval Link",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        3100,
+        -320
+      ]
+    },
+    {
+      "parameters": {
+        "resume": "form",
+        "incomingAuthentication": "none",
+        "formTitle": "Approve Gemini Review Phase",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "decision",
+              "fieldType": "radio",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "approve"
+                  },
+                  {
+                    "option": "reject"
+                  }
+                ]
+              },
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "notes",
+              "fieldType": "textarea"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "wait-gemini-review-approval",
+      "name": "Wait Gemini Review Approval",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        3100,
+        -160
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const item = $input.first().json;\nconst raw = item.decision ?? item.Decision ?? item.approval ?? item.Approval ?? '';\nconst decision = String(raw).trim().toLowerCase();\nif (!['approve', 'approved', 'yes', 'go'].includes(decision)) {\n  throw new Error('Checkpoint rejected or missing approval decision: ' + JSON.stringify(raw));\n}\nreturn [{ json: { ...item, checkpointApproved: true, checkpointDecision: decision, checkpointNotes: item.notes ?? item.Notes ?? '' } }];"
+      },
+      "id": "validate-gemini-review-approval",
+      "name": "Validate Gemini Review Approval",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3360,
+        -160
+      ]
+    },
+    {
+      "parameters": {
+        "command": "=mamut-codex-phase --run-id {{$('Edit Direct Inputs').item.json.runId}} --phase plan_refine --input-file {{$('Edit Direct Inputs').item.json.inputFile}} --lab-root {{$('Edit Direct Inputs').item.json.labRoot}} --runs-root {{$('Edit Direct Inputs').item.json.runsRoot}}{{$('Edit Direct Inputs').item.json.dry_run ? ' --dry-run' : ''}}"
+      },
+      "id": "plan-refine-phase",
+      "name": "Plan Refine Phase",
+      "type": "n8n-nodes-base.executeCommand",
+      "typeVersion": 1,
+      "position": [
+        3620,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const item = $input.first().json;\nconst stdout = String(item.stdout ?? '');\nlet parsed;\ntry {\n  parsed = JSON.parse(stdout);\n} catch (error) {\n  throw new Error('Phase did not return JSON: ' + error.message + '\\n' + stdout);\n}\nif (parsed.schema_version !== 1) {\n  throw new Error('Unexpected phase schema_version: ' + parsed.schema_version);\n}\nif (parsed.ok !== true) {\n  throw new Error('Phase ' + parsed.phase + ' failed: ' + JSON.stringify(parsed.error));\n}\nreturn [{\n  json: {\n    ...item,\n    phase_result: parsed,\n    phase: parsed.phase,\n    run_id: parsed.run_id,\n    artifact_path: parsed.artifact?.path ?? null,\n    log_path: parsed.log?.path ?? null,\n    state_fragment_path: parsed.state_fragment?.path ?? null,\n    next_phase_hint: parsed.next_phase_hint ?? null\n  }\n}];"
+      },
+      "id": "parse-plan-refine",
+      "name": "Parse Plan Refine Output",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3880,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "checkpoint-after-plan-refine-condition",
+              "leftValue": "={{ $('Edit Direct Inputs').item.json.requireCheckpoints }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "if-plan-refine-checkpoint",
+      "name": "Checkpoint After Plan Refine?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        4140,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "approval-phase-plan-refine",
+              "name": "approval_phase",
+              "value": "plan_refine",
+              "type": "string"
+            },
+            {
+              "id": "approval-url-plan-refine",
+              "name": "approval_url",
+              "value": "={{ $execution.resumeFormUrl }}",
+              "type": "string"
+            },
+            {
+              "id": "approval-instructions-plan-refine",
+              "name": "approval_instructions",
+              "value": "Open approval_url to approve or reject this checkpoint.",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "expose-plan-refine-approval-link",
+      "name": "Expose Plan Refine Approval Link",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        4400,
+        -320
+      ]
+    },
+    {
+      "parameters": {
+        "resume": "form",
+        "incomingAuthentication": "none",
+        "formTitle": "Approve Plan Refine Phase",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "decision",
+              "fieldType": "radio",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "approve"
+                  },
+                  {
+                    "option": "reject"
+                  }
+                ]
+              },
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "notes",
+              "fieldType": "textarea"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "wait-plan-refine-approval",
+      "name": "Wait Plan Refine Approval",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        4400,
+        -160
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const item = $input.first().json;\nconst raw = item.decision ?? item.Decision ?? item.approval ?? item.Approval ?? '';\nconst decision = String(raw).trim().toLowerCase();\nif (!['approve', 'approved', 'yes', 'go'].includes(decision)) {\n  throw new Error('Checkpoint rejected or missing approval decision: ' + JSON.stringify(raw));\n}\nreturn [{ json: { ...item, checkpointApproved: true, checkpointDecision: decision, checkpointNotes: item.notes ?? item.Notes ?? '' } }];"
+      },
+      "id": "validate-plan-refine-approval",
+      "name": "Validate Plan Refine Approval",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4660,
+        -160
+      ]
+    },
+    {
+      "parameters": {
+        "command": "=mamut-codex-phase --run-id {{$('Edit Direct Inputs').item.json.runId}} --phase implement --input-file {{$('Edit Direct Inputs').item.json.inputFile}} --lab-root {{$('Edit Direct Inputs').item.json.labRoot}} --runs-root {{$('Edit Direct Inputs').item.json.runsRoot}}{{$('Edit Direct Inputs').item.json.dry_run ? ' --dry-run' : ''}}"
+      },
+      "id": "implement-phase",
+      "name": "Implement Phase",
+      "type": "n8n-nodes-base.executeCommand",
+      "typeVersion": 1,
+      "position": [
+        4920,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const item = $input.first().json;\nconst stdout = String(item.stdout ?? '');\nlet parsed;\ntry {\n  parsed = JSON.parse(stdout);\n} catch (error) {\n  throw new Error('Phase did not return JSON: ' + error.message + '\\n' + stdout);\n}\nif (parsed.schema_version !== 1) {\n  throw new Error('Unexpected phase schema_version: ' + parsed.schema_version);\n}\nif (parsed.ok !== true) {\n  throw new Error('Phase ' + parsed.phase + ' failed: ' + JSON.stringify(parsed.error));\n}\nreturn [{\n  json: {\n    ...item,\n    phase_result: parsed,\n    phase: parsed.phase,\n    run_id: parsed.run_id,\n    artifact_path: parsed.artifact?.path ?? null,\n    log_path: parsed.log?.path ?? null,\n    state_fragment_path: parsed.state_fragment?.path ?? null,\n    next_phase_hint: parsed.next_phase_hint ?? null\n  }\n}];"
+      },
+      "id": "parse-implement",
+      "name": "Parse Implement Output",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        5180,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "command": "=mamut-codex-phase --run-id {{$('Edit Direct Inputs').item.json.runId}} --phase gemini_final --input-file {{$('Edit Direct Inputs').item.json.inputFile}} --lab-root {{$('Edit Direct Inputs').item.json.labRoot}} --runs-root {{$('Edit Direct Inputs').item.json.runsRoot}}{{$('Edit Direct Inputs').item.json.dry_run ? ' --dry-run' : ''}}"
+      },
+      "id": "gemini-final-phase",
+      "name": "Gemini Final Phase",
+      "type": "n8n-nodes-base.executeCommand",
+      "typeVersion": 1,
+      "position": [
+        5440,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const item = $input.first().json;\nconst stdout = String(item.stdout ?? '');\nlet parsed;\ntry {\n  parsed = JSON.parse(stdout);\n} catch (error) {\n  throw new Error('Phase did not return JSON: ' + error.message + '\\n' + stdout);\n}\nif (parsed.schema_version !== 1) {\n  throw new Error('Unexpected phase schema_version: ' + parsed.schema_version);\n}\nif (parsed.ok !== true) {\n  throw new Error('Phase ' + parsed.phase + ' failed: ' + JSON.stringify(parsed.error));\n}\nreturn [{\n  json: {\n    ...item,\n    phase_result: parsed,\n    phase: parsed.phase,\n    run_id: parsed.run_id,\n    artifact_path: parsed.artifact?.path ?? null,\n    log_path: parsed.log?.path ?? null,\n    state_fragment_path: parsed.state_fragment?.path ?? null,\n    next_phase_hint: parsed.next_phase_hint ?? null\n  }\n}];"
+      },
+      "id": "parse-gemini-final",
+      "name": "Parse Gemini Final Output",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        5700,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "command": "=mamut-codex-phase --run-id {{$('Edit Direct Inputs').item.json.runId}} --phase final_report --input-file {{$('Edit Direct Inputs').item.json.inputFile}} --lab-root {{$('Edit Direct Inputs').item.json.labRoot}} --runs-root {{$('Edit Direct Inputs').item.json.runsRoot}}{{$('Edit Direct Inputs').item.json.dry_run ? ' --dry-run' : ''}}"
+      },
+      "id": "final-report-phase",
+      "name": "Final Report Phase",
+      "type": "n8n-nodes-base.executeCommand",
+      "typeVersion": 1,
+      "position": [
+        5960,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const item = $input.first().json;\nconst stdout = String(item.stdout ?? '');\nlet parsed;\ntry {\n  parsed = JSON.parse(stdout);\n} catch (error) {\n  throw new Error('Phase did not return JSON: ' + error.message + '\\n' + stdout);\n}\nif (parsed.schema_version !== 1) {\n  throw new Error('Unexpected phase schema_version: ' + parsed.schema_version);\n}\nif (parsed.ok !== true) {\n  throw new Error('Phase ' + parsed.phase + ' failed: ' + JSON.stringify(parsed.error));\n}\nreturn [{\n  json: {\n    ...item,\n    phase_result: parsed,\n    phase: parsed.phase,\n    run_id: parsed.run_id,\n    artifact_path: parsed.artifact?.path ?? null,\n    log_path: parsed.log?.path ?? null,\n    state_fragment_path: parsed.state_fragment?.path ?? null,\n    next_phase_hint: parsed.next_phase_hint ?? null\n  }\n}];"
+      },
+      "id": "parse-final-report",
+      "name": "Parse Final Report Output",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        6220,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const item = $input.first().json;\nconst result = item.phase_result ?? {};\nconst runId = item.run_id ?? result.run_id;\nif (!runId) {\n  throw new Error('Cannot build run summary without run_id');\n}\nlet runInput = {};\ntry {\n  runInput = $('Edit Direct Inputs').first().json;\n} catch (error) {}\nconst phases = ['architect', 'gemini_review', 'plan_refine', 'implement', 'gemini_final', 'final_report'];\nconst runsRoot = runInput.runsRoot ?? '${LAB_ROOT}/runs/mamut-lab-n8n';\nconst runRoot = `${runsRoot}/${runId}`;\nconst artifact_paths = Object.fromEntries(phases.map((phase) => [phase, `${runRoot}/artifacts/${phase}.md`]));\nconst log_paths = Object.fromEntries(phases.map((phase) => [phase, `${runRoot}/logs/${phase}.log`]));\nconst state_fragment_paths = Object.fromEntries(phases.map((phase) => [phase, `${runRoot}/state/${phase}.json`]));\nreturn [{\n  json: {\n    ok: result.ok === true,\n    status: result.ok === true ? 'completed' : 'failed',\n    run_id: runId,\n    labRoot: runInput.labRoot ?? null,\n    runsRoot,\n    target: runInput.target ?? null,\n    dry_run: runInput.dry_run ?? null,\n    sandbox: runInput.sandbox ?? null,\n    implementSandbox: runInput.implementSandbox ?? null,\n    requireCheckpoints: runInput.requireCheckpoints ?? null,\n    capabilityPreset: runInput.capabilityPreset ?? null,\n    phase_order: phases,\n    artifact_paths,\n    log_paths,\n    state_fragment_paths,\n    final_report_artifact: artifact_paths.final_report,\n    final_result: result\n  }\n}];"
+      },
+      "id": "run-summary",
+      "name": "Run Summary",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        6480,
+        0
+      ]
+    }
+  ],
+  "connections": {
+    "Start Mamut Codex Run": {
+      "main": [
+        [
+          {
+            "node": "Edit Direct Inputs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Start Mamut Codex API": {
+      "main": [
+        [
+          {
+            "node": "Edit Direct Inputs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Manual Smoke Trigger": {
+      "main": [
+        [
+          {
+            "node": "Edit Direct Inputs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Direct Inputs": {
+      "main": [
+        [
+          {
+            "node": "Convert Input to JSON File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Convert Input to JSON File": {
+      "main": [
+        [
+          {
+            "node": "Write Phase Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write Phase Input": {
+      "main": [
+        [
+          {
+            "node": "Architect Phase",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Architect Phase": {
+      "main": [
+        [
+          {
+            "node": "Parse Architect Output",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Architect Output": {
+      "main": [
+        [
+          {
+            "node": "Checkpoint After Architect?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Checkpoint After Architect?": {
+      "main": [
+        [
+          {
+            "node": "Expose Architect Approval Link",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Gemini Review Phase",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Expose Architect Approval Link": {
+      "main": [
+        [
+          {
+            "node": "Wait Architect Approval",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait Architect Approval": {
+      "main": [
+        [
+          {
+            "node": "Validate Architect Approval",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Architect Approval": {
+      "main": [
+        [
+          {
+            "node": "Gemini Review Phase",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini Review Phase": {
+      "main": [
+        [
+          {
+            "node": "Parse Gemini Review Output",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Gemini Review Output": {
+      "main": [
+        [
+          {
+            "node": "Checkpoint After Gemini Review?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Checkpoint After Gemini Review?": {
+      "main": [
+        [
+          {
+            "node": "Expose Gemini Review Approval Link",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Plan Refine Phase",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Expose Gemini Review Approval Link": {
+      "main": [
+        [
+          {
+            "node": "Wait Gemini Review Approval",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait Gemini Review Approval": {
+      "main": [
+        [
+          {
+            "node": "Validate Gemini Review Approval",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Gemini Review Approval": {
+      "main": [
+        [
+          {
+            "node": "Plan Refine Phase",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Plan Refine Phase": {
+      "main": [
+        [
+          {
+            "node": "Parse Plan Refine Output",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Plan Refine Output": {
+      "main": [
+        [
+          {
+            "node": "Checkpoint After Plan Refine?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Checkpoint After Plan Refine?": {
+      "main": [
+        [
+          {
+            "node": "Expose Plan Refine Approval Link",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Implement Phase",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Expose Plan Refine Approval Link": {
+      "main": [
+        [
+          {
+            "node": "Wait Plan Refine Approval",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait Plan Refine Approval": {
+      "main": [
+        [
+          {
+            "node": "Validate Plan Refine Approval",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Plan Refine Approval": {
+      "main": [
+        [
+          {
+            "node": "Implement Phase",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Implement Phase": {
+      "main": [
+        [
+          {
+            "node": "Parse Implement Output",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Implement Output": {
+      "main": [
+        [
+          {
+            "node": "Gemini Final Phase",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini Final Phase": {
+      "main": [
+        [
+          {
+            "node": "Parse Gemini Final Output",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Gemini Final Output": {
+      "main": [
+        [
+          {
+            "node": "Final Report Phase",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Final Report Phase": {
+      "main": [
+        [
+          {
+            "node": "Parse Final Report Output",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Final Report Output": {
+      "main": [
+        [
+          {
+            "node": "Run Summary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "staticData": null,
+  "tags": []
+}

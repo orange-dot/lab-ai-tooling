@@ -1,0 +1,4 @@
+interface:
+  display_name: "Modern C Gustedt Writer"
+  short_description: "Write disciplined, minimal Modern C"
+  default_prompt: "Use $modern-c-gustedt-writer to write or review this C code in a small, prompt-obedient, initialization-first Modern C style."

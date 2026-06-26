@@ -1,0 +1,27 @@
+version: 1
+id: orleans
+upstream_repo: dotnet/orleans
+fork_repo: orange-dot/orleans
+fork_remote: fork
+default_target: workspace/platform/orleans
+default_base: main
+branch_prefix: issue-
+draft_pr_required: true
+pr_comments_allowed: true
+issue_comments_allowed: false
+max_files_changed: 10
+allowed_targets:
+  - workspace/platform/orleans
+allowed_write_phases:
+  - branch_prepare
+  - implement
+  - push_branch
+  - create_draft_pr
+  - post_comment
+  - rerun_ci
+  - nudge_followup
+validation_commands:
+  - git diff --check
+  - dotnet test
+search_queries:
+  - repo:dotnet/orleans is:issue is:open no:assignee

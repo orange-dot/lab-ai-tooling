@@ -1,0 +1,35 @@
+{
+  "name": "modern-c-library",
+  "version": "0.1.1",
+  "description": "Local Modern C reference plugin with a full Markdown extraction, chapter references, and theme navigation skills.",
+  "author": {
+    "name": "Mamut Lab"
+  },
+  "license": "CC-BY-NC-ND-4.0",
+  "keywords": [
+    "c",
+    "modern-c",
+    "reference",
+    "book",
+    "skills"
+  ],
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "Modern C Library",
+    "shortDescription": "Browse a full local extraction of Modern C by chapter and theme.",
+    "longDescription": "Thin Codex plugin container for a full local extraction of Modern C into Markdown references, with chapter and theme skills for targeted navigation.",
+    "developerName": "Mamut Lab",
+    "category": "Developer Tools",
+    "capabilities": [
+      "Read",
+      "Reference",
+      "Index"
+    ],
+    "defaultPrompt": [
+      "Route this Modern C question to the right chapter reference.",
+      "Find the Modern C sections on pointers and memory.",
+      "Show the book coverage for threads and atomics."
+    ],
+    "brandColor": "#0F766E"
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "name": "lab-index",
+  "version": "0.1.0",
+  "description": "Indexes the lab repositories, families, pairings, docs entrypoints, and canonical smoke commands.",
+  "author": {
+    "name": "Mamut Lab"
+  },
+  "license": "MIT",
+  "keywords": [
+    "lab",
+    "index",
+    "workspace",
+    "codex"
+  ],
+  "interface": {
+    "displayName": "Lab Index",
+    "shortDescription": "Map repo families, paths, pairings, and smoke commands.",
+    "longDescription": "Scans the local lab root and emits normalized repo records for forks, workspace snapshots, docs entrypoints, and canonical smoke paths.",
+    "developerName": "Mamut Lab",
+    "category": "Developer Tools",
+    "capabilities": [
+      "Read",
+      "Index"
+    ],
+    "defaultPrompt": [
+      "Map this task to the right repo family.",
+      "List the lab repos by theme and origin.",
+      "Show the canonical smoke path for a repo."
+    ],
+    "brandColor": "#2563EB"
+  }
+}

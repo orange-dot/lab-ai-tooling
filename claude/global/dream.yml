@@ -1,0 +1,73 @@
+# Dream System Configuration
+# Controls how /dream consolidates, prunes, and promotes memories.
+#
+# Usage:
+#   /dream              → runs default profile (dry_run: true)
+#   /dream quick        → named profile
+#   /dream --type feedback --strategy merge   → manual override
+#   conversational: "dream but only project memories"  → hybrid
+
+default_profile: deep
+
+profiles:
+  quick:
+    description: "Fast feedback cleanup, no confirmation needed"
+    types: [feedback]
+    strategies: [prune]
+    dry_run: false
+
+  deep:
+    description: "Full consolidation across all memory types"
+    types: [feedback, project, user, reference]
+    strategies: [merge, distill, prune]
+    dry_run: true
+
+  end-of-day:
+    description: "Distill session work and promote stable patterns"
+    types: [project, feedback]
+    strategies: [distill, promote]
+    dry_run: true
+
+  focus:
+    description: "Single memory type, interactive"
+    types: []  # set via --type flag
+    strategies: [merge, distill]
+    dry_run: true
+
+# Promote rules: when a memory graduates to CLAUDE.md
+promote:
+  min_stable_cycles: 3        # unchanged across N dream cycles
+  require_confirmation: true  # always ask before promoting
+
+# Prune rules: when a memory gets deleted
+prune:
+  stale_days: 30              # project memories older than N days
+  completed_project: true     # auto-prune projects marked done
+  require_confirmation: true  # ask before deleting (overridden by dry_run: false)
+
+# Scoring — flexible guidelines, not rigid formulas.
+# Claude interprets these by context and justifies decisions in the dream plan.
+scoring:
+  principles:
+    - "When in doubt, keep. Deleting a useful memory is worse than keeping a stale one."
+    - "Overlap is the strongest merge signal — two memories saying the same thing must become one."
+    - "Never prune feedback without confirmation, even in dry_run: false profiles."
+    - "A memory that was relevant in recent sessions is alive regardless of age."
+    - "Prefer fewer, denser memories over many thin ones."
+
+  # How fast each type becomes a prune candidate
+  type_decay:
+    project: fast       # projects finish, context shifts
+    reference: fast     # links break, tools change
+    feedback: slow      # behavioral patterns persist
+    user: minimal       # identity rarely changes
+
+  # How aggressively to compress during distill
+  distill_aggressiveness:
+    project: high       # keep decision + why, drop details
+    reference: medium   # keep URL + purpose, drop walkthrough
+    feedback: low       # preserve rule, why, and how-to-apply
+    user: low           # already compact
+
+# Dream log location (relative to memory dir)
+log: DREAM_LOG.md

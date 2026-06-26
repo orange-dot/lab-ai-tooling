@@ -1,0 +1,1334 @@
+{
+  "name": "OSS Contribution Pipeline",
+  "nodes": [
+    {
+      "parameters": {
+        "authentication": "none",
+        "path": "oss-contrib-pipeline",
+        "formTitle": "OSS Contribution Run",
+        "formDescription": "Search and run a gated OSS contribution workflow.",
+        "formFields": {
+          "values": [
+            {
+              "fieldName": "repo_policy",
+              "fieldLabel": "Repo policy",
+              "fieldType": "dropdown",
+              "defaultValue": "dotnet-runtime",
+              "requiredField": true,
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "dotnet-runtime"
+                  },
+                  {
+                    "option": "azure-cosmos-dotnet-v3"
+                  },
+                  {
+                    "option": "opentelemetry-dotnet"
+                  },
+                  {
+                    "option": "wamr"
+                  },
+                  {
+                    "option": "temporal"
+                  },
+                  {
+                    "option": "orleans"
+                  },
+                  {
+                    "option": "alsa-lib"
+                  },
+                  {
+                    "option": "alsa-utils"
+                  },
+                  {
+                    "option": "alsa-plugins"
+                  },
+                  {
+                    "option": "alsa-tools"
+                  },
+                  {
+                    "option": "alsa-github-workflows"
+                  },
+                  {
+                    "option": "wmidi"
+                  }
+                ]
+              }
+            },
+            {
+              "fieldName": "search_query",
+              "fieldLabel": "GitHub search query",
+              "fieldType": "textarea",
+              "requiredField": false,
+              "placeholder": "repo:dotnet/runtime is:issue is:open no:assignee label:help-wanted"
+            },
+            {
+              "fieldName": "target",
+              "fieldLabel": "Local target",
+              "fieldType": "text",
+              "defaultValue": "workspace/platform/runtime",
+              "requiredField": true
+            },
+            {
+              "fieldName": "issue_url",
+              "fieldLabel": "Selected issue URL, if already known",
+              "fieldType": "text",
+              "requiredField": false
+            },
+            {
+              "fieldName": "branch_name",
+              "fieldLabel": "Branch name, if already known",
+              "fieldType": "text",
+              "requiredField": false
+            },
+            {
+              "fieldName": "dry_run",
+              "fieldLabel": "Dry run",
+              "fieldType": "dropdown",
+              "defaultValue": "true",
+              "requiredField": true,
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "true"
+                  },
+                  {
+                    "option": "false"
+                  }
+                ]
+              }
+            },
+            {
+              "fieldName": "notes",
+              "fieldLabel": "Operator notes",
+              "fieldType": "textarea",
+              "requiredField": false
+            }
+          ]
+        },
+        "responseMode": "onReceived",
+        "options": {
+          "buttonLabel": "Start OSS run",
+          "appendAttribution": false,
+          "respondWithOptions": {
+            "values": {
+              "respondWith": "text",
+              "formSubmittedText": "OSS contribution run started. Continue in n8n executions."
+            }
+          }
+        }
+      },
+      "id": "start-oss-run",
+      "name": "Start OSS Run",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.5,
+      "position": [
+        0,
+        -120
+      ],
+      "webhookId": "oss-contrib-pipeline"
+    },
+    {
+      "parameters": {},
+      "id": "manual-smoke-trigger",
+      "name": "Manual Smoke Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const rawInput = $input.first().json;\nconst input = rawInput.body && typeof rawInput.body === 'object' ? rawInput.body : rawInput;\nconst isManualSmoke = Object.keys(input).length === 0;\nconst pad = (value) => String(value).padStart(2, '0');\nconst now = new Date();\nconst timestamp = String(now.getUTCFullYear()) + pad(now.getUTCMonth() + 1) + pad(now.getUTCDate()) + 'T' + pad(now.getUTCHours()) + pad(now.getUTCMinutes()) + pad(now.getUTCSeconds()) + 'Z';\nlet executionId = String(Date.now()).slice(-8);\ntry { executionId = String($execution.id ?? executionId); } catch (error) {}\nconst runId = `${timestamp}-oss-${executionId}`;\nconst labRoot = '${LAB_ROOT}';\nconst runsRoot = `${labRoot}/runs/oss-contrib`;\nconst inputFile = `${runsRoot}/${runId}-input.json`;\nconst text = (value, fallback) => String(value ?? fallback ?? '').trim();\nconst bool = (value, fallback) => {\n  if (value === undefined || value === null || value === '') return fallback;\n  if (typeof value === 'boolean') return value;\n  return ['true', '1', 'yes', 'on'].includes(String(value).trim().toLowerCase());\n};\nconst policyDefaults = {\n  'dotnet-runtime': { target: 'workspace/platform/runtime', query: 'repo:dotnet/runtime is:issue is:open no:assignee label:help-wanted' },\n  'azure-cosmos-dotnet-v3': { target: 'workspace/platform/azure-cosmos-dotnet-v3', query: 'repo:Azure/azure-cosmos-dotnet-v3 is:issue is:open no:assignee' },\n  'opentelemetry-dotnet': { target: 'workspace/platform/opentelemetry-dotnet', query: 'repo:open-telemetry/opentelemetry-dotnet is:issue is:open no:assignee' },\n  'wamr': { target: 'workspace/systems/wasm-micro-runtime-remote-up-22-4', query: 'repo:bytecodealliance/wasm-micro-runtime is:issue is:open no:assignee' },\n  'temporal': { target: 'workspace/platform/temporal', query: 'repo:temporalio/temporal is:issue is:open no:assignee' },\n  'orleans': { target: 'workspace/platform/orleans', query: 'repo:dotnet/orleans is:issue is:open no:assignee' },\n  'alsa-lib': { target: 'workspace/systems/alsa-lib', query: 'repo:alsa-project/alsa-lib is:issue is:open no:assignee' },\n  'alsa-utils': { target: 'workspace/systems/alsa-utils', query: 'repo:alsa-project/alsa-utils is:issue is:open no:assignee' },\n  'alsa-plugins': { target: 'workspace/systems/alsa-plugins', query: 'repo:alsa-project/alsa-plugins is:issue is:open no:assignee' },\n  'alsa-tools': { target: 'workspace/systems/alsa-tools', query: 'repo:alsa-project/alsa-tools is:issue is:open no:assignee' },\n  'alsa-github-workflows': { target: 'workspace/systems/github-workflows', query: 'repo:alsa-project/github-workflows is:issue is:open no:assignee' },\n  'wmidi': { target: 'workspace/systems/wmidi', query: 'repo:RustAudio/wmidi is:issue is:open no:assignee' }\n};\nconst repo_policy = text(input.repo_policy, 'dotnet-runtime');\nconst defaults = policyDefaults[repo_policy];\nif (!defaults) throw new Error(`Unsupported repo_policy: ${repo_policy}`);\nconst target = text(input.target, defaults.target);\nconst search_query = text(input.search_query, defaults.query);\nconst dry_run = bool(input.dry_run ?? input.dryRun, true);\nreturn [{ json: { runId, labRoot, runsRoot, inputFile, repo_policy, search_query, target, issue_url: text(input.issue_url, ''), branch_name: text(input.branch_name, ''), notes: text(input.notes, isManualSmoke ? 'manual smoke run' : ''), dry_run, max_candidates: 5 } }];"
+      },
+      "id": "edit-oss-inputs",
+      "name": "Edit OSS Inputs",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        260,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "toJson",
+        "mode": "each",
+        "binaryPropertyName": "data",
+        "options": {
+          "format": true,
+          "fileName": "input.json"
+        }
+      },
+      "id": "convert-input",
+      "name": "Convert Input to JSON File",
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.1,
+      "position": [
+        520,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "write",
+        "fileName": "={{$('Edit OSS Inputs').item.json.inputFile}}",
+        "dataPropertyName": "data",
+        "options": {}
+      },
+      "id": "write-input",
+      "name": "Write OSS Input",
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1.1,
+      "position": [
+        780,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "command": "=oss-contrib-phase --run-id {{$('Edit OSS Inputs').item.json.runId}} --phase search_candidates --repo-policy {{$('Edit OSS Inputs').item.json.repo_policy}} --input-file {{$('Edit OSS Inputs').item.json.inputFile}} --lab-root {{$('Edit OSS Inputs').item.json.labRoot}} --runs-root {{$('Edit OSS Inputs').item.json.runsRoot}}{{$('Edit OSS Inputs').item.json.dry_run ? ' --dry-run' : ''}}"
+      },
+      "id": "search-candidates",
+      "name": "Search Candidates",
+      "type": "n8n-nodes-base.executeCommand",
+      "typeVersion": 1,
+      "position": [
+        1040,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "resume": "form",
+        "incomingAuthentication": "none",
+        "formTitle": "Select OSS Candidate",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "decision",
+              "fieldType": "radio",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "approve"
+                  },
+                  {
+                    "option": "reject"
+                  }
+                ]
+              },
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "selected_issue_url",
+              "fieldType": "text"
+            },
+            {
+              "fieldLabel": "notes",
+              "fieldType": "textarea"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "wait-candidate-selection",
+      "name": "Wait Candidate Selection",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        1300,
+        -160
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const item = $input.first().json;\nconst base = $('Edit OSS Inputs').item.json;\nconst decision = String(item.decision ?? '').trim().toLowerCase();\nif (!['approve', 'approved', 'yes', 'go'].includes(decision)) throw new Error('Candidate selection rejected.');\nconst selected = String(item.selected_issue_url ?? item.issue_url ?? base.issue_url ?? '').trim();\nreturn [{ json: { ...base, issue_url: selected, selected_issue_url: selected, candidate_notes: String(item.notes ?? '').trim(), candidateApproved: true } }];"
+      },
+      "id": "validate-candidate-selection",
+      "name": "Validate Candidate Selection",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1560,
+        -160
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "toJson",
+        "mode": "each",
+        "binaryPropertyName": "data",
+        "options": {
+          "format": true,
+          "fileName": "input.json"
+        }
+      },
+      "id": "convert-selected-input",
+      "name": "Convert Selected Input to JSON File",
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.1,
+      "position": [
+        1820,
+        -320
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "write",
+        "fileName": "={{$('Edit OSS Inputs').item.json.inputFile}}",
+        "dataPropertyName": "data",
+        "options": {}
+      },
+      "id": "write-selected-input",
+      "name": "Write Selected OSS Input",
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1.1,
+      "position": [
+        2080,
+        -320
+      ]
+    },
+    {
+      "parameters": {
+        "command": "=oss-contrib-phase --run-id {{$('Edit OSS Inputs').item.json.runId}} --phase repo_preflight --repo-policy {{$('Edit OSS Inputs').item.json.repo_policy}} --input-file {{$('Edit OSS Inputs').item.json.inputFile}} --lab-root {{$('Edit OSS Inputs').item.json.labRoot}} --runs-root {{$('Edit OSS Inputs').item.json.runsRoot}}{{$('Edit OSS Inputs').item.json.dry_run ? ' --dry-run' : ''}}"
+      },
+      "id": "repo-preflight",
+      "name": "Repo Preflight",
+      "type": "n8n-nodes-base.executeCommand",
+      "typeVersion": 1,
+      "position": [
+        1820,
+        -160
+      ]
+    },
+    {
+      "parameters": {
+        "command": "=oss-contrib-phase --run-id {{$('Edit OSS Inputs').item.json.runId}} --phase issue_investigate --repo-policy {{$('Edit OSS Inputs').item.json.repo_policy}} --input-file {{$('Edit OSS Inputs').item.json.inputFile}} --lab-root {{$('Edit OSS Inputs').item.json.labRoot}} --runs-root {{$('Edit OSS Inputs').item.json.runsRoot}}{{$('Edit OSS Inputs').item.json.dry_run ? ' --dry-run' : ''}}"
+      },
+      "id": "issue-investigate",
+      "name": "Issue Investigation",
+      "type": "n8n-nodes-base.executeCommand",
+      "typeVersion": 1,
+      "position": [
+        2080,
+        -160
+      ]
+    },
+    {
+      "parameters": {
+        "command": "=oss-contrib-phase --run-id {{$('Edit OSS Inputs').item.json.runId}} --phase plan --repo-policy {{$('Edit OSS Inputs').item.json.repo_policy}} --input-file {{$('Edit OSS Inputs').item.json.inputFile}} --lab-root {{$('Edit OSS Inputs').item.json.labRoot}} --runs-root {{$('Edit OSS Inputs').item.json.runsRoot}}{{$('Edit OSS Inputs').item.json.dry_run ? ' --dry-run' : ''}}"
+      },
+      "id": "plan",
+      "name": "Plan",
+      "type": "n8n-nodes-base.executeCommand",
+      "typeVersion": 1,
+      "position": [
+        2340,
+        -160
+      ]
+    },
+    {
+      "parameters": {
+        "command": "=oss-contrib-phase --run-id {{$('Edit OSS Inputs').item.json.runId}} --phase gemini_review --repo-policy {{$('Edit OSS Inputs').item.json.repo_policy}} --input-file {{$('Edit OSS Inputs').item.json.inputFile}} --lab-root {{$('Edit OSS Inputs').item.json.labRoot}} --runs-root {{$('Edit OSS Inputs').item.json.runsRoot}}{{$('Edit OSS Inputs').item.json.dry_run ? ' --dry-run' : ''}}"
+      },
+      "id": "gemini-review",
+      "name": "Gemini Review",
+      "type": "n8n-nodes-base.executeCommand",
+      "typeVersion": 1,
+      "position": [
+        2600,
+        -160
+      ]
+    },
+    {
+      "parameters": {
+        "resume": "form",
+        "incomingAuthentication": "none",
+        "formTitle": "Approve Plan",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "decision",
+              "fieldType": "radio",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "approve"
+                  },
+                  {
+                    "option": "reject"
+                  }
+                ]
+              },
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "notes",
+              "fieldType": "textarea"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "wait-plan-approval",
+      "name": "Wait Plan Approval",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        2860,
+        -320
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const item = $input.first().json;\nconst decision = String(item.decision ?? '').trim().toLowerCase();\nif (!['approve', 'approved', 'yes', 'go'].includes(decision)) throw new Error('Plan approval rejected.');\nreturn [{ json: { ...item, planApproved: true } }];"
+      },
+      "id": "validate-plan-approval",
+      "name": "Validate Plan Approval",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3120,
+        -320
+      ]
+    },
+    {
+      "parameters": {
+        "command": "=oss-contrib-phase --run-id {{$('Edit OSS Inputs').item.json.runId}} --phase plan_refine --repo-policy {{$('Edit OSS Inputs').item.json.repo_policy}} --input-file {{$('Edit OSS Inputs').item.json.inputFile}} --lab-root {{$('Edit OSS Inputs').item.json.labRoot}} --runs-root {{$('Edit OSS Inputs').item.json.runsRoot}}{{$('Edit OSS Inputs').item.json.dry_run ? ' --dry-run' : ''}}"
+      },
+      "id": "plan-refine",
+      "name": "Plan Refine",
+      "type": "n8n-nodes-base.executeCommand",
+      "typeVersion": 1,
+      "position": [
+        3380,
+        -320
+      ]
+    },
+    {
+      "parameters": {
+        "resume": "form",
+        "incomingAuthentication": "none",
+        "formTitle": "Approve Branch Prepare",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "decision",
+              "fieldType": "radio",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "approve"
+                  },
+                  {
+                    "option": "reject"
+                  }
+                ]
+              },
+              "requiredField": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "wait-branch-approval",
+      "name": "Wait Branch Prepare Approval",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        3640,
+        -480
+      ]
+    },
+    {
+      "parameters": {
+        "command": "=oss-contrib-phase --run-id {{$('Edit OSS Inputs').item.json.runId}} --phase branch_prepare --repo-policy {{$('Edit OSS Inputs').item.json.repo_policy}} --input-file {{$('Edit OSS Inputs').item.json.inputFile}} --approval-token approve:branch_prepare:{{$('Edit OSS Inputs').item.json.runId}} --lab-root {{$('Edit OSS Inputs').item.json.labRoot}} --runs-root {{$('Edit OSS Inputs').item.json.runsRoot}}{{$('Edit OSS Inputs').item.json.dry_run ? ' --dry-run' : ''}}"
+      },
+      "id": "branch-prepare",
+      "name": "Branch Prepare",
+      "type": "n8n-nodes-base.executeCommand",
+      "typeVersion": 1,
+      "position": [
+        3900,
+        -480
+      ]
+    },
+    {
+      "parameters": {
+        "resume": "form",
+        "incomingAuthentication": "none",
+        "formTitle": "Approve Implementation",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "decision",
+              "fieldType": "radio",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "approve"
+                  },
+                  {
+                    "option": "reject"
+                  }
+                ]
+              },
+              "requiredField": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "wait-implement-approval",
+      "name": "Wait Implement Approval",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        4160,
+        -480
+      ]
+    },
+    {
+      "parameters": {
+        "command": "=oss-contrib-phase --run-id {{$('Edit OSS Inputs').item.json.runId}} --phase implement --repo-policy {{$('Edit OSS Inputs').item.json.repo_policy}} --input-file {{$('Edit OSS Inputs').item.json.inputFile}} --approval-token approve:implement:{{$('Edit OSS Inputs').item.json.runId}} --lab-root {{$('Edit OSS Inputs').item.json.labRoot}} --runs-root {{$('Edit OSS Inputs').item.json.runsRoot}}{{$('Edit OSS Inputs').item.json.dry_run ? ' --dry-run' : ''}}"
+      },
+      "id": "implement",
+      "name": "Implement",
+      "type": "n8n-nodes-base.executeCommand",
+      "typeVersion": 1,
+      "position": [
+        4420,
+        -480
+      ]
+    },
+    {
+      "parameters": {
+        "command": "=oss-contrib-phase --run-id {{$('Edit OSS Inputs').item.json.runId}} --phase validate --repo-policy {{$('Edit OSS Inputs').item.json.repo_policy}} --input-file {{$('Edit OSS Inputs').item.json.inputFile}} --lab-root {{$('Edit OSS Inputs').item.json.labRoot}} --runs-root {{$('Edit OSS Inputs').item.json.runsRoot}}{{$('Edit OSS Inputs').item.json.dry_run ? ' --dry-run' : ''}}"
+      },
+      "id": "validate",
+      "name": "Validate",
+      "type": "n8n-nodes-base.executeCommand",
+      "typeVersion": 1,
+      "position": [
+        4680,
+        -480
+      ]
+    },
+    {
+      "parameters": {
+        "command": "=oss-contrib-phase --run-id {{$('Edit OSS Inputs').item.json.runId}} --phase final_review --repo-policy {{$('Edit OSS Inputs').item.json.repo_policy}} --input-file {{$('Edit OSS Inputs').item.json.inputFile}} --lab-root {{$('Edit OSS Inputs').item.json.labRoot}} --runs-root {{$('Edit OSS Inputs').item.json.runsRoot}}{{$('Edit OSS Inputs').item.json.dry_run ? ' --dry-run' : ''}}"
+      },
+      "id": "final-review",
+      "name": "Final Review",
+      "type": "n8n-nodes-base.executeCommand",
+      "typeVersion": 1,
+      "position": [
+        4940,
+        -480
+      ]
+    },
+    {
+      "parameters": {
+        "resume": "form",
+        "incomingAuthentication": "none",
+        "formTitle": "Approve PR Package",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "decision",
+              "fieldType": "radio",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "approve"
+                  },
+                  {
+                    "option": "reject"
+                  }
+                ]
+              },
+              "requiredField": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "wait-pr-package-approval",
+      "name": "Wait PR Package Approval",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        5200,
+        -640
+      ]
+    },
+    {
+      "parameters": {
+        "command": "=oss-contrib-phase --run-id {{$('Edit OSS Inputs').item.json.runId}} --phase pr_package --repo-policy {{$('Edit OSS Inputs').item.json.repo_policy}} --input-file {{$('Edit OSS Inputs').item.json.inputFile}} --lab-root {{$('Edit OSS Inputs').item.json.labRoot}} --runs-root {{$('Edit OSS Inputs').item.json.runsRoot}}{{$('Edit OSS Inputs').item.json.dry_run ? ' --dry-run' : ''}}"
+      },
+      "id": "pr-package",
+      "name": "PR Package",
+      "type": "n8n-nodes-base.executeCommand",
+      "typeVersion": 1,
+      "position": [
+        5460,
+        -640
+      ]
+    },
+    {
+      "parameters": {
+        "resume": "form",
+        "incomingAuthentication": "none",
+        "formTitle": "Approve Push Branch",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "decision",
+              "fieldType": "radio",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "approve"
+                  },
+                  {
+                    "option": "reject"
+                  }
+                ]
+              },
+              "requiredField": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "wait-push-approval",
+      "name": "Wait Push Approval",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        5720,
+        -800
+      ]
+    },
+    {
+      "parameters": {
+        "command": "=oss-contrib-phase --run-id {{$('Edit OSS Inputs').item.json.runId}} --phase push_branch --repo-policy {{$('Edit OSS Inputs').item.json.repo_policy}} --input-file {{$('Edit OSS Inputs').item.json.inputFile}} --approval-token approve:push_branch:{{$('Edit OSS Inputs').item.json.runId}} --lab-root {{$('Edit OSS Inputs').item.json.labRoot}} --runs-root {{$('Edit OSS Inputs').item.json.runsRoot}}{{$('Edit OSS Inputs').item.json.dry_run ? ' --dry-run' : ''}}"
+      },
+      "id": "push-branch",
+      "name": "Push Branch",
+      "type": "n8n-nodes-base.executeCommand",
+      "typeVersion": 1,
+      "position": [
+        5980,
+        -800
+      ]
+    },
+    {
+      "parameters": {
+        "resume": "form",
+        "incomingAuthentication": "none",
+        "formTitle": "Approve Draft PR Creation",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "decision",
+              "fieldType": "radio",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "approve"
+                  },
+                  {
+                    "option": "reject"
+                  }
+                ]
+              },
+              "requiredField": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "wait-create-pr-approval",
+      "name": "Wait Create Draft PR Approval",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        6240,
+        -960
+      ]
+    },
+    {
+      "parameters": {
+        "command": "=oss-contrib-phase --run-id {{$('Edit OSS Inputs').item.json.runId}} --phase create_draft_pr --repo-policy {{$('Edit OSS Inputs').item.json.repo_policy}} --input-file {{$('Edit OSS Inputs').item.json.inputFile}} --approval-token approve:create_draft_pr:{{$('Edit OSS Inputs').item.json.runId}} --lab-root {{$('Edit OSS Inputs').item.json.labRoot}} --runs-root {{$('Edit OSS Inputs').item.json.runsRoot}}{{$('Edit OSS Inputs').item.json.dry_run ? ' --dry-run' : ''}}"
+      },
+      "id": "create-draft-pr",
+      "name": "Create Draft PR",
+      "type": "n8n-nodes-base.executeCommand",
+      "typeVersion": 1,
+      "position": [
+        6500,
+        -960
+      ]
+    },
+    {
+      "parameters": {
+        "command": "=oss-contrib-phase --run-id {{$('Edit OSS Inputs').item.json.runId}} --phase ci_monitor --repo-policy {{$('Edit OSS Inputs').item.json.repo_policy}} --input-file {{$('Edit OSS Inputs').item.json.inputFile}} --lab-root {{$('Edit OSS Inputs').item.json.labRoot}} --runs-root {{$('Edit OSS Inputs').item.json.runsRoot}}{{$('Edit OSS Inputs').item.json.dry_run ? ' --dry-run' : ''}}"
+      },
+      "id": "ci-monitor",
+      "name": "CI Monitor",
+      "type": "n8n-nodes-base.executeCommand",
+      "typeVersion": 1,
+      "position": [
+        6760,
+        -960
+      ]
+    },
+    {
+      "parameters": {
+        "command": "=oss-contrib-phase --run-id {{$('Edit OSS Inputs').item.json.runId}} --phase ci_investigate --repo-policy {{$('Edit OSS Inputs').item.json.repo_policy}} --input-file {{$('Edit OSS Inputs').item.json.inputFile}} --lab-root {{$('Edit OSS Inputs').item.json.labRoot}} --runs-root {{$('Edit OSS Inputs').item.json.runsRoot}}{{$('Edit OSS Inputs').item.json.dry_run ? ' --dry-run' : ''}}"
+      },
+      "id": "ci-investigate",
+      "name": "CI Investigate",
+      "type": "n8n-nodes-base.executeCommand",
+      "typeVersion": 1,
+      "position": [
+        7020,
+        -960
+      ]
+    },
+    {
+      "parameters": {
+        "resume": "form",
+        "incomingAuthentication": "none",
+        "formTitle": "Approve PR/Issue Comment",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "decision",
+              "fieldType": "radio",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "approve"
+                  },
+                  {
+                    "option": "reject"
+                  }
+                ]
+              },
+              "requiredField": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "wait-comment-approval",
+      "name": "Wait Comment Approval",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        7280,
+        -1120
+      ]
+    },
+    {
+      "parameters": {
+        "command": "=oss-contrib-phase --run-id {{$('Edit OSS Inputs').item.json.runId}} --phase post_comment --repo-policy {{$('Edit OSS Inputs').item.json.repo_policy}} --input-file {{$('Edit OSS Inputs').item.json.inputFile}} --approval-token approve:post_comment:{{$('Edit OSS Inputs').item.json.runId}} --lab-root {{$('Edit OSS Inputs').item.json.labRoot}} --runs-root {{$('Edit OSS Inputs').item.json.runsRoot}}{{$('Edit OSS Inputs').item.json.dry_run ? ' --dry-run' : ''}}"
+      },
+      "id": "post-comment",
+      "name": "Post Comment",
+      "type": "n8n-nodes-base.executeCommand",
+      "typeVersion": 1,
+      "position": [
+        7540,
+        -1120
+      ]
+    },
+    {
+      "parameters": {
+        "resume": "form",
+        "incomingAuthentication": "none",
+        "formTitle": "Approve CI Rerun",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "decision",
+              "fieldType": "radio",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "approve"
+                  },
+                  {
+                    "option": "reject"
+                  }
+                ]
+              },
+              "requiredField": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "wait-rerun-approval",
+      "name": "Wait Rerun CI Approval",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        7800,
+        -1280
+      ]
+    },
+    {
+      "parameters": {
+        "command": "=oss-contrib-phase --run-id {{$('Edit OSS Inputs').item.json.runId}} --phase rerun_ci --repo-policy {{$('Edit OSS Inputs').item.json.repo_policy}} --input-file {{$('Edit OSS Inputs').item.json.inputFile}} --approval-token approve:rerun_ci:{{$('Edit OSS Inputs').item.json.runId}} --lab-root {{$('Edit OSS Inputs').item.json.labRoot}} --runs-root {{$('Edit OSS Inputs').item.json.runsRoot}}{{$('Edit OSS Inputs').item.json.dry_run ? ' --dry-run' : ''}}"
+      },
+      "id": "rerun-ci",
+      "name": "Rerun CI",
+      "type": "n8n-nodes-base.executeCommand",
+      "typeVersion": 1,
+      "position": [
+        8060,
+        -1280
+      ]
+    },
+    {
+      "parameters": {
+        "resume": "form",
+        "incomingAuthentication": "none",
+        "formTitle": "Approve Follow-up Nudge",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "decision",
+              "fieldType": "radio",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "approve"
+                  },
+                  {
+                    "option": "reject"
+                  }
+                ]
+              },
+              "requiredField": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "wait-nudge-approval",
+      "name": "Wait Nudge Follow-up Approval",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        8320,
+        -1440
+      ]
+    },
+    {
+      "parameters": {
+        "command": "=oss-contrib-phase --run-id {{$('Edit OSS Inputs').item.json.runId}} --phase nudge_followup --repo-policy {{$('Edit OSS Inputs').item.json.repo_policy}} --input-file {{$('Edit OSS Inputs').item.json.inputFile}} --approval-token approve:nudge_followup:{{$('Edit OSS Inputs').item.json.runId}} --lab-root {{$('Edit OSS Inputs').item.json.labRoot}} --runs-root {{$('Edit OSS Inputs').item.json.runsRoot}}{{$('Edit OSS Inputs').item.json.dry_run ? ' --dry-run' : ''}}"
+      },
+      "id": "nudge-followup",
+      "name": "Nudge Follow-up",
+      "type": "n8n-nodes-base.executeCommand",
+      "typeVersion": 1,
+      "position": [
+        8580,
+        -1440
+      ]
+    },
+    {
+      "parameters": {
+        "command": "=oss-contrib-phase --run-id {{$('Edit OSS Inputs').item.json.runId}} --phase final_report --repo-policy {{$('Edit OSS Inputs').item.json.repo_policy}} --input-file {{$('Edit OSS Inputs').item.json.inputFile}} --lab-root {{$('Edit OSS Inputs').item.json.labRoot}} --runs-root {{$('Edit OSS Inputs').item.json.runsRoot}}{{$('Edit OSS Inputs').item.json.dry_run ? ' --dry-run' : ''}}"
+      },
+      "id": "final-report",
+      "name": "Final Report",
+      "type": "n8n-nodes-base.executeCommand",
+      "typeVersion": 1,
+      "position": [
+        8840,
+        -1440
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "return [{ json: { run_id: $('Edit OSS Inputs').item.json.runId, runs_root: $('Edit OSS Inputs').item.json.runsRoot, final_report: `${$('Edit OSS Inputs').item.json.runsRoot}/${$('Edit OSS Inputs').item.json.runId}/reports/final_report.md`, status: 'done' } }];"
+      },
+      "id": "run-summary",
+      "name": "Run Summary",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        9100,
+        -1440
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "oss-contrib-pipeline-api",
+        "responseMode": "onReceived",
+        "options": {
+          "responseData": "OSS contribution run accepted"
+        }
+      },
+      "id": "control-plane-webhook",
+      "name": "Start OSS API",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        40
+      ],
+      "webhookId": "oss-contrib-pipeline-api"
+    }
+  ],
+  "connections": {
+    "Start OSS Run": {
+      "main": [
+        [
+          {
+            "node": "Edit OSS Inputs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Manual Smoke Trigger": {
+      "main": [
+        [
+          {
+            "node": "Edit OSS Inputs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit OSS Inputs": {
+      "main": [
+        [
+          {
+            "node": "Convert Input to JSON File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Convert Input to JSON File": {
+      "main": [
+        [
+          {
+            "node": "Write OSS Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write OSS Input": {
+      "main": [
+        [
+          {
+            "node": "Search Candidates",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Search Candidates": {
+      "main": [
+        [
+          {
+            "node": "Wait Candidate Selection",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait Candidate Selection": {
+      "main": [
+        [
+          {
+            "node": "Validate Candidate Selection",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Candidate Selection": {
+      "main": [
+        [
+          {
+            "node": "Convert Selected Input to JSON File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Convert Selected Input to JSON File": {
+      "main": [
+        [
+          {
+            "node": "Write Selected OSS Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write Selected OSS Input": {
+      "main": [
+        [
+          {
+            "node": "Repo Preflight",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Repo Preflight": {
+      "main": [
+        [
+          {
+            "node": "Issue Investigation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Issue Investigation": {
+      "main": [
+        [
+          {
+            "node": "Plan",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Plan": {
+      "main": [
+        [
+          {
+            "node": "Gemini Review",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini Review": {
+      "main": [
+        [
+          {
+            "node": "Wait Plan Approval",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait Plan Approval": {
+      "main": [
+        [
+          {
+            "node": "Validate Plan Approval",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Plan Approval": {
+      "main": [
+        [
+          {
+            "node": "Plan Refine",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Plan Refine": {
+      "main": [
+        [
+          {
+            "node": "Wait Branch Prepare Approval",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait Branch Prepare Approval": {
+      "main": [
+        [
+          {
+            "node": "Branch Prepare",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Branch Prepare": {
+      "main": [
+        [
+          {
+            "node": "Wait Implement Approval",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait Implement Approval": {
+      "main": [
+        [
+          {
+            "node": "Implement",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Implement": {
+      "main": [
+        [
+          {
+            "node": "Validate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate": {
+      "main": [
+        [
+          {
+            "node": "Final Review",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Final Review": {
+      "main": [
+        [
+          {
+            "node": "Wait PR Package Approval",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait PR Package Approval": {
+      "main": [
+        [
+          {
+            "node": "PR Package",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "PR Package": {
+      "main": [
+        [
+          {
+            "node": "Wait Push Approval",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait Push Approval": {
+      "main": [
+        [
+          {
+            "node": "Push Branch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Push Branch": {
+      "main": [
+        [
+          {
+            "node": "Wait Create Draft PR Approval",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait Create Draft PR Approval": {
+      "main": [
+        [
+          {
+            "node": "Create Draft PR",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Draft PR": {
+      "main": [
+        [
+          {
+            "node": "CI Monitor",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "CI Monitor": {
+      "main": [
+        [
+          {
+            "node": "CI Investigate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "CI Investigate": {
+      "main": [
+        [
+          {
+            "node": "Wait Comment Approval",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait Comment Approval": {
+      "main": [
+        [
+          {
+            "node": "Post Comment",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Post Comment": {
+      "main": [
+        [
+          {
+            "node": "Wait Rerun CI Approval",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait Rerun CI Approval": {
+      "main": [
+        [
+          {
+            "node": "Rerun CI",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Rerun CI": {
+      "main": [
+        [
+          {
+            "node": "Wait Nudge Follow-up Approval",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait Nudge Follow-up Approval": {
+      "main": [
+        [
+          {
+            "node": "Nudge Follow-up",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Nudge Follow-up": {
+      "main": [
+        [
+          {
+            "node": "Final Report",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Final Report": {
+      "main": [
+        [
+          {
+            "node": "Run Summary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Start OSS API": {
+      "main": [
+        [
+          {
+            "node": "Edit OSS Inputs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "staticData": null,
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
+  "pinData": {},
+  "id": "ossContribPipeline01"
+}

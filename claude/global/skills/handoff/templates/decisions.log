@@ -1,0 +1,6 @@
+# Decision Log
+
+> Append-only. Each agent adds entries, none deletes.
+> Format: YAML frontmatter + brief rationale.
+
+<!-- New entries are prepended below this line -->

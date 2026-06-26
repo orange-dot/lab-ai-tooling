@@ -1,0 +1,28 @@
+version: 1
+id: azure-cosmos-dotnet-v3
+upstream_repo: Azure/azure-cosmos-dotnet-v3
+fork_repo: orange-dot/azure-cosmos-dotnet-v3
+fork_remote: origin
+default_target: workspace/platform/azure-cosmos-dotnet-v3
+default_base: main
+branch_prefix: issue-
+draft_pr_required: true
+pr_comments_allowed: true
+issue_comments_allowed: false
+max_files_changed: 10
+allowed_targets:
+  - workspace/platform/azure-cosmos-dotnet-v3
+allowed_write_phases:
+  - branch_prepare
+  - implement
+  - push_branch
+  - create_draft_pr
+  - post_comment
+  - rerun_ci
+  - nudge_followup
+validation_commands:
+  - git diff --check
+  - dotnet build Microsoft.Azure.Cosmos.sln --configuration Release
+search_queries:
+  - repo:Azure/azure-cosmos-dotnet-v3 is:issue is:open no:assignee
+  - repo:Azure/azure-cosmos-dotnet-v3 is:issue is:open label:"help wanted"

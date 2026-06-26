@@ -1,0 +1,32 @@
+{
+  "name": "contract-drift-auditor",
+  "version": "0.1.0",
+  "description": "Audits contract-bearing repos for docs drift, missing smoke coverage, and missing component references.",
+  "author": {
+    "name": "Mamut Lab"
+  },
+  "license": "MIT",
+  "keywords": [
+    "audit",
+    "contracts",
+    "drift",
+    "docs"
+  ],
+  "interface": {
+    "displayName": "Contract Drift Auditor",
+    "shortDescription": "Audit docs, headers, proto files, and smoke coverage for drift.",
+    "longDescription": "Scans repo entrypoints, component buckets, header and proto surfaces, then emits structured drift findings without auto-modifying files.",
+    "developerName": "Mamut Lab",
+    "category": "Developer Tools",
+    "capabilities": [
+      "Read",
+      "Audit"
+    ],
+    "defaultPrompt": [
+      "Audit this repo for contract drift.",
+      "List undocumented components in this repo.",
+      "Find contract surfaces without smoke coverage."
+    ],
+    "brandColor": "#B45309"
+  }
+}

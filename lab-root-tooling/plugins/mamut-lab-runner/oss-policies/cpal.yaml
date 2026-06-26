@@ -1,0 +1,28 @@
+version: 1
+id: cpal
+upstream_repo: RustAudio/cpal
+fork_repo: orange-dot/cpal
+fork_remote: origin
+default_target: workspace/systems/cpal
+default_base: master
+branch_prefix: fix/
+draft_pr_required: true
+pr_comments_allowed: true
+issue_comments_allowed: false
+max_files_changed: 8
+allowed_targets:
+  - workspace/systems/cpal
+allowed_write_phases:
+  - branch_prepare
+  - implement
+  - push_branch
+  - create_draft_pr
+  - post_comment
+  - rerun_ci
+  - nudge_followup
+validation_commands:
+  - git diff --check
+  - cargo check --all-targets
+search_queries:
+  - repo:RustAudio/cpal is:issue is:open no:assignee
+  - repo:RustAudio/cpal is:issue is:open label:"good first issue"

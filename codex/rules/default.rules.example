@@ -1,0 +1,20 @@
+# Codex command allowlist — sanitized example.
+# Copy to ~/.codex/rules/default.rules and add your own prefix rules.
+#
+# The original file accumulated machine-specific commands, absolute paths,
+# and OAuth/token-exchange invocations. Those have all been removed — only
+# the rule *shape* and a few safe, generic examples are kept.
+#
+# Each rule allowlists a command prefix; anything matching the leading
+# tokens runs without a prompt.
+
+prefix_rule(pattern=["cargo", "check"], decision="allow")
+prefix_rule(pattern=["cargo", "test"], decision="allow")
+prefix_rule(pattern=["cargo", "build"], decision="allow")
+prefix_rule(pattern=["dotnet", "test"], decision="allow")
+prefix_rule(pattern=["git", "clone"], decision="allow")
+prefix_rule(pattern=["gh", "run", "view"], decision="allow")
+prefix_rule(pattern=["gh", "pr", "view"], decision="allow")
+prefix_rule(pattern=["dig"], decision="allow")
+prefix_rule(pattern=["ip"], decision="allow")
+prefix_rule(pattern=["lsusb"], decision="allow")

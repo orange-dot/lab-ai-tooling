@@ -1,0 +1,23 @@
+version: 1
+id: linux
+upstream_repo: torvalds/linux
+fork_repo: orange-dot/linux
+fork_remote: origin
+default_target: workspace/systems/linux
+default_base: master
+branch_prefix: fix/
+draft_pr_required: false
+pr_comments_allowed: false
+issue_comments_allowed: false
+max_files_changed: 6
+allowed_targets:
+  - workspace/systems/linux
+allowed_write_phases:
+  - branch_prepare
+  - implement
+  - push_branch
+validation_commands:
+  - git diff --check
+  - scripts/checkpatch.pl --strict --git origin/master..HEAD
+search_queries:
+  - repo:torvalds/linux is:pr is:open

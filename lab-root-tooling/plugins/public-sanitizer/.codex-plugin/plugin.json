@@ -1,0 +1,32 @@
+{
+  "name": "public-sanitizer",
+  "version": "0.1.0",
+  "description": "Scans local lab repos for emails, IPs, secret-like strings, and replayable command fragments before public release.",
+  "author": {
+    "name": "Mamut Lab"
+  },
+  "license": "MIT",
+  "keywords": [
+    "sanitizer",
+    "public-release",
+    "security",
+    "research"
+  ],
+  "interface": {
+    "displayName": "Public Sanitizer",
+    "shortDescription": "Scan docs and code for public-release risks.",
+    "longDescription": "Finds obvious sensitive identifiers and replayable operator details across text-heavy repos so public summaries can be cleaned before release.",
+    "developerName": "Mamut Lab",
+    "category": "Developer Tools",
+    "capabilities": [
+      "Read",
+      "Audit"
+    ],
+    "defaultPrompt": [
+      "Scan this repo for public-release risks.",
+      "Find emails, IPs, and token-like strings.",
+      "Review this research repo for sanitization issues."
+    ],
+    "brandColor": "#9333EA"
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "name": "snapshot-diff",
+  "version": "0.1.0",
+  "description": "Compares fork and workspace snapshots for the same lab family and summarizes file-level drift.",
+  "author": {
+    "name": "Mamut Lab"
+  },
+  "license": "MIT",
+  "keywords": [
+    "diff",
+    "snapshot",
+    "fork",
+    "workspace"
+  ],
+  "interface": {
+    "displayName": "Snapshot Diff",
+    "shortDescription": "Compare paired fork and workspace trees.",
+    "longDescription": "Builds a fork/workspace pair map from the lab index, compares file trees, flags contract-sensitive changes, and summarizes repo drift.",
+    "developerName": "Mamut Lab",
+    "category": "Developer Tools",
+    "capabilities": [
+      "Read",
+      "Compare"
+    ],
+    "defaultPrompt": [
+      "Diff the fork and workspace snapshot.",
+      "Show contract-sensitive changes for this pair.",
+      "Summarize repo drift for this family."
+    ],
+    "brandColor": "#7C3AED"
+  }
+}

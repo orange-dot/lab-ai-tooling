@@ -1,0 +1,14 @@
+version: 1
+profile:
+  id: mamut_codex
+  name: Mamut Codex Pipeline
+  sandbox: read-only
+  capabilities: []
+  defaults:
+    max_review_cycles: 3
+    timeout: 20m
+  policy:
+    allow_parallel: false
+    allow_mcp_steps: false
+    allow_shell_steps: false
+    allow_privileged_shell: false

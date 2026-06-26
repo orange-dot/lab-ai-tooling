@@ -1,0 +1,26 @@
+version: 1
+id: alsa-tools
+upstream_repo: alsa-project/alsa-tools
+fork_repo: orange-dot/alsa-tools
+fork_remote: origin
+default_target: workspace/systems/alsa-tools
+default_base: master
+branch_prefix: fix/
+draft_pr_required: true
+pr_comments_allowed: true
+issue_comments_allowed: false
+max_files_changed: 10
+allowed_targets:
+  - workspace/systems/alsa-tools
+allowed_write_phases:
+  - branch_prepare
+  - implement
+  - push_branch
+  - create_draft_pr
+  - post_comment
+  - rerun_ci
+  - nudge_followup
+validation_commands:
+  - git diff --check
+search_queries:
+  - repo:alsa-project/alsa-tools is:issue is:open no:assignee

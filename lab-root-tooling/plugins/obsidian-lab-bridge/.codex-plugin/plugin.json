@@ -1,0 +1,32 @@
+{
+  "name": "obsidian-lab-bridge",
+  "version": "0.1.0",
+  "description": "Exports the lab index and evidence summaries into an Obsidian vault as linked markdown notes.",
+  "author": {
+    "name": "Mamut Lab"
+  },
+  "license": "MIT",
+  "keywords": [
+    "obsidian",
+    "vault",
+    "knowledge",
+    "evidence"
+  ],
+  "interface": {
+    "displayName": "Obsidian Lab Bridge",
+    "shortDescription": "Export lab repo metadata and evidence into an Obsidian vault.",
+    "longDescription": "Writes markdown notes for the lab index, repo records, and selected evidence bundles so design and research work can stay connected to a vault workflow.",
+    "developerName": "Mamut Lab",
+    "category": "Developer Tools",
+    "capabilities": [
+      "Read",
+      "Write"
+    ],
+    "defaultPrompt": [
+      "Export the lab index into this vault.",
+      "Write evidence notes for a selected repo.",
+      "Create Obsidian notes from lab metadata."
+    ],
+    "brandColor": "#4F46E5"
+  }
+}

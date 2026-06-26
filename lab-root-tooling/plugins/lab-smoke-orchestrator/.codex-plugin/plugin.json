@@ -1,0 +1,32 @@
+{
+  "name": "lab-smoke-orchestrator",
+  "version": "0.1.0",
+  "description": "Runs or previews canonical smoke commands across the local lab repositories.",
+  "author": {
+    "name": "Mamut Lab"
+  },
+  "license": "MIT",
+  "keywords": [
+    "lab",
+    "smoke",
+    "validation",
+    "evidence"
+  ],
+  "interface": {
+    "displayName": "Lab Smoke Orchestrator",
+    "shortDescription": "Normalize smoke paths across Cargo, Go, Make, CMake, and npm repos.",
+    "longDescription": "Selects known smoke or validation commands per repo and executes or previews them with a shared result shape for later evidence and review work.",
+    "developerName": "Mamut Lab",
+    "category": "Developer Tools",
+    "capabilities": [
+      "Read",
+      "Execute"
+    ],
+    "defaultPrompt": [
+      "Run the smoke path for this repo.",
+      "Preview the canonical validation command.",
+      "Show artifacts after a smoke run."
+    ],
+    "brandColor": "#0F766E"
+  }
+}

@@ -1,0 +1,35 @@
+{
+  "name": "cpp-core-guidelines",
+  "version": "0.1.1",
+  "description": "Local C++ Core Guidelines reference plugin built from a pinned local HTML snapshot, with section and theme navigation skills.",
+  "author": {
+    "name": "Mamut Lab"
+  },
+  "license": "MIT",
+  "keywords": [
+    "c++",
+    "cpp",
+    "core-guidelines",
+    "reference",
+    "skills"
+  ],
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "C++ Core Guidelines",
+    "shortDescription": "Browse a local C++ Core Guidelines extraction by section, rule family, and theme.",
+    "longDescription": "Thin Codex plugin container for a local extraction of the C++ Core Guidelines HTML snapshot into Markdown references, with section and cross-cutting reviewer and implementer skills.",
+    "developerName": "Mamut Lab",
+    "category": "Developer Tools",
+    "capabilities": [
+      "Read",
+      "Reference",
+      "Index"
+    ],
+    "defaultPrompt": [
+      "Route this C++ Core Guidelines question to the right section reference.",
+      "Find the local C++ Core Guidelines sections on ownership and resource lifetime.",
+      "Show the rule families that cover interfaces, error handling, and modernization."
+    ],
+    "brandColor": "#1D4ED8"
+  }
+}

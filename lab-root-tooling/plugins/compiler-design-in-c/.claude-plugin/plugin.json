@@ -1,0 +1,10 @@
+{
+  "name": "compiler-design-in-c",
+  "version": "0.1.0",
+  "description": "Local Compiler Design in C (Holub, 1990) reference plugin — chapter, appendix, and theme routing skills, narrow page extraction via read_pages.py, companion-source navigation, and a Modern C bridge skill.",
+  "license": "LicenseRef-Holub-1990-local-reference",
+  "capabilities": {
+    "skills": true
+  },
+  "keywords": ["c", "compiler", "lexer", "parser", "lalr", "code-generation", "reference", "book"]
+}

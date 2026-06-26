@@ -1,0 +1,4 @@
+interface:
+  display_name: "Lab Workspace Map"
+  short_description: "Map the lab repo families and canonical entrypoints"
+  default_prompt: "Map this task to the right repo family and smoke path."

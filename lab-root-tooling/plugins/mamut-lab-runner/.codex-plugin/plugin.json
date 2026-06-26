@@ -1,0 +1,37 @@
+{
+  "name": "mamut-lab-runner",
+  "version": "0.1.0",
+  "description": "Host-side Mamut Lab n8n integration tools: legacy runner, direct Codex/Claude executor, and OSS contribution workflow executor.",
+  "author": {
+    "name": "Mamut Lab"
+  },
+  "license": "MIT",
+  "keywords": [
+    "lab",
+    "runner",
+    "n8n",
+    "codex",
+    "workflow"
+  ],
+  "interface": {
+    "displayName": "Mamut Lab Runner",
+    "shortDescription": "Run bounded lab jobs with durable records for n8n orchestration.",
+    "longDescription": "Provides host-side execution boundaries for local n8n workflows. The legacy runner accepts typed job requests and persists durable run records. The direct Mamut flow uses a Go mamut-codex-phase binary for target validation, plugin/skill resolution, Codex/Claude CLI invocation, artifacts, logs, and state fragments. The OSS contribution flow uses oss-contrib-phase to validate repo policies, run issue investigation and implementation phases, and gate GitHub write operations behind explicit n8n approvals.",
+    "developerName": "Mamut Lab",
+    "category": "Developer Tools",
+    "capabilities": [
+      "Read",
+      "Execute",
+      "Review",
+      "Write",
+      "Summarize",
+      "GitHub"
+    ],
+    "defaultPrompt": [
+      "Start a local lab job through the runner.",
+      "Show status and logs for a runner job.",
+      "Create a durable evidence-backed workflow run record."
+    ],
+    "brandColor": "#7C3AED"
+  }
+}

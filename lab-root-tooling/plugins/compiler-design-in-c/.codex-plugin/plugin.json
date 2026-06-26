@@ -1,0 +1,35 @@
+{
+  "name": "compiler-design-in-c",
+  "version": "0.1.0+codex.20260611163857",
+  "description": "Local Compiler Design in C reference plugin linking Holub's PDF, companion source repo, and Modern C implementation guidance.",
+  "author": {
+    "name": "Mamut Lab"
+  },
+  "keywords": [
+    "compiler",
+    "compiler-design",
+    "c",
+    "holub",
+    "reference",
+    "skills"
+  ],
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "Compiler Design In C",
+    "shortDescription": "Navigate Holub's compiler book, companion C source, and Modern C guidance.",
+    "longDescription": "Thin Codex plugin container for local Compiler Design in C study: PDF page routing, source-repo navigation, and a combined Modern C compiler-engineering skill.",
+    "developerName": "Mamut Lab",
+    "category": "Developer Tools",
+    "capabilities": [
+      "Read",
+      "Reference",
+      "Index"
+    ],
+    "defaultPrompt": [
+      "Route this compiler-design question to the right Holub chapter and source files.",
+      "Find the source files for the C compiler and explain how they map to the book.",
+      "Use the Modern C compiler-engineering skill to modernize this Holub-era C pattern."
+    ],
+    "brandColor": "#7C2D12"
+  }
+}

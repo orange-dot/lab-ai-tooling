@@ -1,0 +1,26 @@
+version: 1
+id: alsa-github-workflows
+upstream_repo: alsa-project/github-workflows
+fork_repo: orange-dot/github-workflows
+fork_remote: origin
+default_target: workspace/systems/github-workflows
+default_base: main
+branch_prefix: fix/
+draft_pr_required: true
+pr_comments_allowed: true
+issue_comments_allowed: false
+max_files_changed: 10
+allowed_targets:
+  - workspace/systems/github-workflows
+allowed_write_phases:
+  - branch_prepare
+  - implement
+  - push_branch
+  - create_draft_pr
+  - post_comment
+  - rerun_ci
+  - nudge_followup
+validation_commands:
+  - git diff --check
+search_queries:
+  - repo:alsa-project/github-workflows is:issue is:open no:assignee

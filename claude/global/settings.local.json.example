@@ -1,0 +1,15 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(docker:*)",
+      "Bash(docker compose:*)",
+      "Bash(node --version:*)",
+      "Bash(npm --version:*)",
+      "Bash(npm install:*)",
+      "Bash(git clone:*)",
+      "WebFetch(domain:en.wikipedia.org)",
+      "WebFetch(domain:api.github.com)"
+    ]
+  },
+  "outputStyle": "Learning"
+}
